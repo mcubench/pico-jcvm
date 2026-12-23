@@ -536,6 +536,21 @@ Agent review done (`20261213-2920-ctx01-review-agent`, fresh same-model agent, n
     personalization command) is not designed.
   - I-05: PUT KEY P1=00 replaces the ISD/SSD keyset (kept for GPPro `--lock`);
     a GP key-version add/replace model is not implemented.
+  - Left open at the v0.4.1 candidate `47192cc2` (2026-12-23):
+    - Independent review of the F-01..F-08 fixes and the fix status
+      (reviewer or user). The follow-up review `docs/reviews/review_dr_followup_20261221.md`
+      (CHANGES REQUESTED) has open medium findings: SD reconnect evidence run on a
+      dirty image, no GP or FN-DSA fuzz targets, HEAD versus the notes' candidate.
+    - Windows `all` run `all_20261222_193323`: the internal-error counter went
+      14 to 18 (last `6999`) with three host PC/SC card resets and 3 reconnects.
+      Reconcile each count with the APDU that caused it (a `6999` on the first
+      APDU after a host reset is the suspect), or reproduce on Linux.
+    - `test-persistent-boolean-physical` not run on the candidate image;
+      `rollback-failure-physical` not run (reflashes the token).
+    - Power removal waived for `47192cc2` (user, 2026-12-22).
+    - Host overlay `src/pc_rp2350_overlay_fs.cpp` (uncommitted, another
+      session): the fake flash tolerates programming 0xff over a written byte.
+    - Retained allocation after INS 07 (see the persistent-boolean entry below).
 
 ### GP-01
 

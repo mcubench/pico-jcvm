@@ -441,3 +441,5 @@ Use a dedicated disposable token; every run flashes the empty card. Java 17+.
 The `run-all.ps1` JCAlgTest campaign is not required (user decision
 2026-12-20). Return both `results\features_*.zip`, the package SHA-256,
 reader name and chip ID. Not yet run on Linux with this exact UF2.
+
+Result (2026-12-22, user run, chip `4CDA5BC1B136E46A`): items 1 and 2 passed (GP 69/0, ext-apdu 7/0, fndsa 471/0, ssd-dap 30/0); a campaign of delete, pqc, pqcperf, jcmathlib, symmetric and reconnect also passed; the final `all` run is ignored (token not removed, user decision). Details in progress.md `20261222-2010-win-results-47192cc2`.

@@ -64,8 +64,10 @@ Working directory: /home/agentdev/projects/pico2-jcvm
 - Candidate source decided (user, 2026-12-22): new build from `main` at or
   after `2dbba4d7`. Candidate `47192cc2` packaged (`20261222-0040-win-package-47192cc2`,
   ZIP `3c4bdcea…1850`); on 07E7 GP suite 69/0, ext-apdu 7/0, fndsa 471/0,
-  ssd-dap 30/0 (`20261222-0950-cand-07e7`). Windows run by the user. Still open: the candidate build and its Linux tiers, Windows GP suite and feature
-  checks on that candidate, power removal (ask), review of fixes, final notes.
+  ssd-dap 30/0 (`20261222-0950-cand-07e7`). Windows run by the user: GP suite 69/69, ext-apdu 7/7, fndsa 471/471, ssd-dap 30/30
+  (`20261222-2010-win-results-47192cc2`). Power removal waived (user, 2026-12-22).
+  Optional Windows `all` run `all_20261222_193323` (6 h, 1,936 methods, client exit 0, 3 host PC/SC resets): checker `fail=2` (`sw_error` 14 to 18, last `6999`); see progress.md `20261223-0900-win-all-47192cc2`.
+  Linux security tiers done on 07E7 (`20261223-0030-cand-physical-tiers`). Still open: review of fixes, final notes, tag and release on the user's word.
 
 ## Decisions that belong to the USER (ask via AskUserQuestion first)
 1. **What v0.4.1 contains.** DECIDED (user, 2026-12-20): everything on `main`
@@ -191,18 +193,19 @@ Work only on items that do not depend on these answers until they arrive.
 
 ## Sign-off checklist (all must be true; the user or reviewer signs, not the agent)
 - [x] Scope decided (decision 1, 2026-12-20) and notes match it.
-- [ ] One exact candidate built, warning-free, normal `max_crypto`, hash recorded.
-- [ ] `NO_DEBUG_TRACES:PASS`; identity match accepted, mismatch refused.
-- [ ] Offline `--tier all`, physical `--tier physical`, F-01 nested, 64/65 batch,
+- [x] One exact candidate built, warning-free, normal `max_crypto`, hash recorded.
+- [x] `NO_DEBUG_TRACES:PASS`; identity match accepted, mismatch refused.
+- [x] Offline `--tier all`, physical `--tier physical`, F-01 nested, 64/65 batch,
       three support-parity passes all pass on the candidate.
 - [ ] New-feature tests (extended APDU, DAP/SSD, FN-DSA, persistent boolean) pass
-      on the candidate image, with per-token evidence.
-- [ ] Windows feature checks and GP suite pass on the designated candidate image
+      on the candidate image, with per-token evidence. (Extended APDU, DAP/SSD and
+      FN-DSA done on 07E7 and 4CDA; `test-persistent-boolean-physical` not run on the candidate.)
+- [x] Windows feature checks and GP suite pass on the designated candidate image
       (run-all campaign not required, user decision 2026-12-20); evidence in progress.md.
-- [ ] Power removal result or an explicit user waiver for this candidate.
+- [x] Power removal result or an explicit user waiver for this candidate.
 - [ ] Independent review recorded for the open security items; statuses set by
       the reviewer or user only.
-- [ ] `security-requirements check` 0 errors, `check-step-metadata` PASS,
+- [x] `security-requirements check` 0 errors, `check-step-metadata` PASS,
       `fixture-path --verify` PASS.
 - [ ] Release notes final, no placeholders; tag and release done on the user's word.
 

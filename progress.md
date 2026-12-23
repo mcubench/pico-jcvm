@@ -52813,6 +52813,33 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Hardware: F42D was left on the merge empty-card image `4a8055e0…1a42` with the probe package deleted. Images and logs are in `artifacts/logs/merge-main-20261222/perf/` (local).
 - Not done: moving hot code to SRAM (a RAM-budget design decision), and rerunning the 2026-12-20 LAYOUT-STALL patches under the new budget.
 
+## 2026-12-22 Windows results for candidate 47192cc2
+
+- Step-Id: `20261222-2010-win-results-47192cc2`
+- Task: record the user's Windows run of `WIN-V041-CAND-20261222` (user, 2026-12-22)
+- Model: `claude-sonnet-5-5`
+- Source: `build/external-test/pico-jcvm-max_crypto-arm-pico2-47192cc2_20261222/results`. Package `47192cc2`, empty-card UF2 `d8a12123331cfd54edf1bfabe78ae18d01c55a9ed0a7cec6a1b1f33379bd0a0e`, chip `4CDA5BC1B136E46A`, reader `Pico2 JCVM CCID 0`, Windows 11 10.0.26300.0, Java 17.0.21.1. Zip SHA-256: `features_20261222_111135` `ee464d1e…4cb8`, `features_20261222_112819` `4f573ecd…578b`, `campaign_20261222_105223` `ac67f6ce…79ed`, `campaign_20261222_113726` `f15fca53…a8`.
+- Required checks (`run-features.ps1`): GP suite `FEATURE:SUMMARY mode=gp pass=69 fail=0`, health boot=1, ISD and the Mandated-DAP SSD at the end (`features_20261222_111135`). ext-apdu 7/0, fndsa `APDU:SUMMARY pass=471 fail=0 total=471 ms=137587` (333 pinned plus 138 F-01 vectors), ssd-dap 30/0 (`features_20261222_112819`). Exit codes 0. This shows the extended APDU, signed-load and F-01 paths on the Windows reader stack for the candidate image.
+- Extra (not required): `tools/check-windows-results.py` `CHECK:SUMMARY fail=0` on both campaign zips. Delete 14 checks and 3 cold reconnects (10:52); pqc (19 rows `PQC_SUPPORT:PASS`), pqcperf (33/33 measured), jcmathlib, symmetric and 3 reconnects (11:37). Every run boot_count=1, no new internal-error SW, no serial fault.
+- Ignored (user, 2026-12-22): the final `all` run (`all_20261222_140655`, exit 1, no zip) logged 35 GPPro "reader not found" retries because the token had not been removed. The earlier campaign runs above are enough; no rerun.
+- Cosmetic: `java-version.txt` carries the PowerShell stderr wrapper, `ext-apdu.log` and `fndsa.log` are UTF-16; the checker does not read `features_*.zip` (`has_runs runs=0`), so the summaries were read by hand.
+- Not covered: support parity, security tiers, power removal, independent review; the card still holds the Mandated-DAP SSD (flash the empty card before reuse).
+
+## 2026-12-22 Power removal waived for candidate 47192cc2; release notes validation section
+
+- Step-Id: `20261222-2040-v041-notes-waiver`
+- Task: fill the v0.4.1 release-notes validation section; power-removal decision (user, 2026-12-22: "waive power removal").
+- Model: `claude-sonnet-5-5`
+- Change: `RELEASE_NOTES_v0.4.1.md` candidate hashes, GP suite, feature checks, optional Windows modes and review status taken from the 47192cc2 entries above; power removal recorded as waived (final for this candidate, like `36aa6d5a` and `fd15bd31`). `TODO_v0.4.1_finalization.md` marks the decision.
+- Validation: documentation only; nothing re-run. Still `<TBD>` in the notes: Linux security tiers on the candidate image.
+
+## 2026-12-22 Finalization TODO follows the waiver
+
+- Step-Id: `20261222-2045-v041-todo-waiver`
+- Task: correction to `20261222-2040-v041-notes-waiver`, whose TODO edit did not apply (another session had rewritten the block).
+- Model: `claude-sonnet-5-5`
+- Change: `TODO_v0.4.1_finalization.md` records the Windows results and the power-removal waiver; open items are the Linux security tiers, review of fixes and final notes. Documentation only.
+
 ## 2026-12-22 LAYOUT-STALL patches rerun under the 300 s budget (60 min)
 
 - Step-Id: `20261222-2100-layout-stall-rerun`
@@ -52830,3 +52857,66 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Conclusion: LAYOUT-STALL was the 120 s whole-run timeout expiring on a layout about 15 % slower; a 120 s cutoff there lands near APDU 2,050, close to the recorded 2,019–2,027. No APDU hangs and no defect is latent. TODO LAYOUT-STALL is closed; the README and QKB are updated.
 - Hardware: F42D restored to the merge empty-card image `4a8055e0…1a42` (`FLASH:PASS`). Temporary worktree removed.
 - Logs: `artifacts/logs/merge-main-20261222/layout-stall/` (local), including both cycle logs.
+
+## 2026-12-22 Linux offline tier and token identity for candidate 47192cc2
+
+- Step-Id: `20261222-2105-cand-offline-tier`
+- Task: Linux security tiers for the v0.4.1 candidate (user, 2026-12-22)
+- Model: `claude-sonnet-5-5`
+- Offline: `tools/test-security-unit --tier all` 95 pass, 0 fail, 17 skipped (`handoff_active_run`: other sessions' entries) (`artifacts/logs/security-tier-all-47192cc2-20261222T190504Z-rerun.log`). After the user confirmed the EE11 entry was stale and the F42D entry cleared, the 17 runners ran with `PICO_JCVM_PCSC_OWN_RUN`: 7/0, 8/0 and 2/0 (`artifacts/logs/security-tier-vpcd-skipped{,2,3}-47192cc2-*.log`), so 112 runners pass and none fail. The earlier 09:51 run (111/1, `install-failure-inventory-vpcd`) did not repeat. Firmware source unchanged since `47192cc2`.
+- Token: flashed the package empty-card UF2 `d8a12123331cfd54edf1bfabe78ae18d01c55a9ed0a7cec6a1b1f33379bd0a0e` to `07E74C5D7A038DEC` (`FLASH:PASS`, reader `Pico 2 CHOUPI CCID [JCVM CCID] (07E74C5D7A038DEC) 01 00`). Read-only identity (ApduTimer): CPLC source id `47192CC23ACDA687`, image build ID `69D115C79D5A1108CA10B60F589848B1`, mode 00 (normal): the same values as the Windows package's `BUILD-PROVENANCE.txt`.
+- Not run: `--tier physical`, nested suite, 64/65-frame batch, identity mismatch, support passes. Two blockers: another session (`claude-layout-stall`) listed F42D in HANDOFF, which makes the physical tier refuse (`handoff_active_run`); and `physical_identity` compares the token with the local `build/arm`, which is a baseline build at `4f41b1be` (CPLC `4F41B1BE59D96AC8`), so a `max_crypto` build of `47192cc2` is needed first (a separate worktree).
+- Decision: stopped for the user. My HANDOFF claim was removed; the token holds the candidate empty-card image, ISD only.
+
+## 2026-12-23 Linux security tiers for candidate 47192cc2
+
+- Step-Id: `20261223-0030-cand-physical-tiers`
+- Task: Linux security tiers for the v0.4.1 candidate (user, 2026-12-22); continues `20261222-2105-cand-offline-tier`.
+- Model: `claude-sonnet-5-5`
+- Hardware: `Pico 2 CHOUPI CCID [JCVM CCID] (07E74C5D7A038DEC) 01 00`, chip by lsusb iSerial. HANDOFF claim held for the run and removed afterwards (the stale EE11 entry was removed on the user's word).
+- Image: worktree `build/cand-47192cc2` (detached at `47192cc2`, max_crypto, normal, 0 flags on) built earlier that day; firmware UF2 `0e37c23c…b796c`, empty-card UF2 `2f4a49373fa2c48be1946841442242e2cd65eeecd7c29209d6d7ceb0e60e208a`, image ID `08FDAAE22F67F83AACA98AF50645ED63`, CPLC source `47192CC23ACDA687`, mode 00, read back from the card. It is the same source as the Windows bundle but another build (`69D115C7…`; the image ID is random per build), so the byte-level image differs. `physical_identity` compares the card with the local `build/arm`, hence the worktree.
+- Offline: 112 runners pass, 0 fail (95 in `artifacts/logs/security-tier-all-47192cc2-20261222T190504Z-rerun.log`, 17 more after the HANDOFF gate cleared: `security-tier-vpcd-skipped{,2,3}-47192cc2-*.log`).
+- Physical: `SIO_CROSS_AID_REVIEW_TEST=1 --tier physical`, 26 runners without `rollback-failure` (it reflashes the token): 26/0 (`artifacts/logs/security-tier-physical-47192cc2wt-07E7-20261222T211234Z.log`). The first attempt (`...T211009Z.log`, 3/24) failed in 0 s on `fixture escapes repository: toolchain.jc305` because the worktree's `.local-toolchain` was a symlink out of the repo; replaced by a copy, no product failure. Nested suite `SIO_CROSS_AID_NESTED_TEST=1` 11/11, cleanup PASS (`sio-cross-aid-nested-47192cc2-07E7-20261222T212355Z.log`). `JC_SYSTEM_FRAME_TEST=1` 6/0, 64 frames usable, cleanup PASS (`jcsystem-frame-batch-47192cc2-07E7-20261222T212411Z.log`).
+- Identity: match accepted in every runner; with only `image_build_id` changed (restored afterwards), `cla-routing`, `dup-x`, `rtk06` and `install-deletion` refused (`identity-mismatch-47192cc2-07E7-20261222T212421Z.log`).
+- Support parity: three clean-flash passes (`build/cand-47192cc2/build/ac02-47192cc2-pass{1,2,3}/`, `artifacts/logs/support-passes-47192cc2-07E7-20261222T233639Z.log`; script adapted from the 36aa6d5a one, `JCALGTEST_TIMEOUT_SECONDS=5400`): each jc305 `COMPARE:PASS` with declared support 259/259, 0 missing, 0 unexpected; each `PQC_SUPPORT:PASS rows=19`; ISD only after each.
+- Not run: `rollback-failure`, power removal (waived by the user), independent review.
+- Result: the Linux candidate tiers are complete for `47192cc2`. Release-notes validation line filled. No status changes.
+
+## 2026-12-23 — Windows `all` results for candidate 47192cc2
+
+- Step-Id: `20261223-0900-win-all-47192cc2`
+- Change: read `build/external-test/pico-jcvm-max_crypto-arm-pico2-47192cc2_20261222/results/all_20261222_193323.zip` (SHA-256 `29551752…39ff5`) and `campaign_20261222_193318.zip` (`99b38895…b60d`), unpacked in a scratch directory; ran `tools/check-windows-results.py` on the `all` ZIP.
+- Run: chip `4CDA5BC1B136E46A`, reader `Pico2 JCVM CCID 0`, empty-card UF2 `d8a12123…a0e`, jc32 CAP `5f19662d…f8f`, Java 17.0.21.1; 2026-12-22 19:34 to 2026-12-23 01:33, test time 21,567 s, client exit 0, 1,936 methods, 0 human interventions, 3 reconnects. Errors summary: `NO_SUCH_ALGORITHM` 924, `SystemException_NO_RESOURCE` 17, plus unsupported PQC rows. GPPro uninstall 2.694 s, ISD-only afterwards. Serial log: no FAULT, 1 `TEST:SUMMARY pass=1 fail=0`.
+- Checker: `CHECK:SUMMARY fail=2`: `health-after` and `health-after-uninstall` `no_new_internal_error_sw` (count 18, start 14). Everything else PASS (client exit, cold start, `boot_count` 1, no reset, serial, testing complete, no internal-error SW in the client log, delete, ISD-only).
+- Observation: DF7E after the run shows `health_sw_error=18`, `health_last_error_sw=6999` (VM lost the selected applet context), `boot_count` 1, 23,184 APDUs. The client log has six `SCARD_W_RESET_CARD` lines (three `resetApplet failed` / `Unexpected exception` pairs, at the RSA-3072 RIPEMD160 PSS verify, RSA-2048 SHA-ISO9796 init and RSA-3072 SHA-ISO9796 sign cases); after each, the client reconnected and re-selected the applet. The unselected first APDU after a host reset is the likely source of `6999`, but the 3 resets against 4 counted errors is not reconciled and no `6F00`/`6999` appears in the client log. This is an inference, not a measurement. The cause of the host-side resets (Windows PC/SC, a 164 s single operation just before the first) is unknown.
+- Not done: no reproduction on Linux, no firmware change. The earlier `all` attempt (`all_20261222_140655`) stays ignored (token not removed, user decision).
+- Result: recorded as an optional, non-required run. `RELEASE_NOTES_v0.4.1.md` and the finalization TODO updated with the two checker failures stated, not hidden. No status changes; sign-off is the user's.
+
+## 2026-12-23 — v0.4.1 sign-off checklist ticked where evidence exists
+
+- Step-Id: `20261223-1000-todo-checklist`
+- Change: `TODO_v0.4.1_finalization.md` sign-off checklist: ticked candidate built, `NO_DEBUG_TRACES` and identity, offline/physical/nested/batch/support-parity tiers, Windows feature checks and GP suite, power-removal waiver, and `security-requirements check`/`check-step-metadata`/`fixture-path --verify` (all three run on HEAD: 0 errors, PASS, `FIXTURES:PASS files=111`).
+- Left open: new-feature tests (`test-persistent-boolean-physical` is not in the candidate's physical-tier log), independent review, release notes final, tag and release.
+- Result: documentation only; no status changes.
+
+## 2026-12-23 — v0.4.1 release notes finalized, remaining items moved to TODO.md
+
+- Step-Id: `20261223-1030-v041-notes-final`
+- Change: `RELEASE_NOTES_v0.4.1.md`: dropped "(draft, unreleased)"; added known limits for the Windows `all` counter rise and for the tests not run on the candidate; pointed the review line at TODO.md. `TODO.md` `SEC-V041-REVIEW`: listed the items left open at `47192cc2` (review and fix status, the counter rise, persistent-boolean and rollback-failure not run on the candidate, the waiver, the host overlay change, the retained allocation after INS 07).
+- Check: `git log 47192cc2..HEAD` over `src`, `choupi`, `sdk-ext` is empty, so the notes still describe the shipped firmware.
+- Result: documentation only; tag and release are the user's.
+
+## 2026-12-23 — README links the v0.4.1 release
+
+- Step-Id: `20261223-1100-readme-v041-link`
+- Change: `README.md` line 51: the firmware download link now points to the v0.4.1 release page instead of v0.4. No other content changed.
+- Note: the `v0.4.1` tag stays on `d58d1f50`; this commit follows it. The linked release needs the `pico-jcvm-max_crypto-arm-pico2__latest.uf2` asset attached.
+- Result: documentation only.
+
+## 2026-12-23 Merge main (v0.4.1 release docs) into migration/monorepo (10 min)
+
+- Step-Id: `20261223-1200-merge-main-v041-docs`
+- Task: bring `migration/monorepo` up to date with `main` (`036a7ef9`, 9 commits since `47192cc2`).
+- Model: `claude-opus-5-5`
+- Change: main's commits are documentation only (`RELEASE_NOTES_v0.4.1.md`, `TODO_v0.4.1_finalization.md`, `TODO.md`, `README.md`, `.agent/EXT_REQUESTS.md`, `progress.md`). The only conflict was the appended progress records; both sides kept and ordered by Step-Id time.
+- Validation: no source, tool or fixture changed, so the F42D/emulator evidence of `20261222-1130-merge-main-validation` still applies; nothing re-run. `tools/check-step-metadata` run before commit.
