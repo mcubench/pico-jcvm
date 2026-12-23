@@ -141,8 +141,8 @@ directly.
   F42D (transaction probe 76/0, PQC 1350/0, symmetric crypto 2208/0 in 124 s
   against the 300 s budget, asymmetric crypto 4713/0 with RSA-4096 refused as
   this profile declares). `test-persistent-boolean-physical` passes; no dedicated physical
-  OwnerPIN tear test exists, so power-cut durability rests on the Windows
-  power-removal run.
+  OwnerPIN tear test exists; installed-state durability across real power cuts
+  is shown by the Windows power-removal run below.
 - **Host and hardware security tests.** Offline `--tier all`: 114/0.
   Physical tier on F42D: 26/26 (24 in the first run; the transaction and
   allocation-pressure runners passed when rerun alone after a harness
@@ -152,7 +152,12 @@ directly.
   `COMPARE:PASS` (8,626 rows) and `PQC_SUPPORT:PASS` (19 rows), ISD only
   afterwards.
 - **Power removal.** Real power removal with three cuts on Windows is required
-  for this candidate (maintainer decision 2026-12-23): `<TBD>`.
+  for this candidate (maintainer decision 2026-12-23): `POWER_REMOVAL:PASS` on
+  `4CDA5BC1B136E46A` (Windows run `power-removal_20261223_204242`). After each
+  of three 6-second USB power cuts with JCAlgTest installed: package and
+  applet still registered, applet SELECT `9000`, a fresh boot with boot count
+  1, reset cause unchanged and no new internal-error status words; ISD only
+  after the final uninstall.
 - **Development evidence before the candidate** (not candidate evidence):
   - **F42D, merge image (normal `max_crypto`):** GP 69/0, symmetric crypto
     2208/0, PQC 1350/0, JCSystem transaction 76/0, exception fields 35/0.

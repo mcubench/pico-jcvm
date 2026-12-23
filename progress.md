@@ -53246,3 +53246,23 @@ Validation note for this step: the byte-identical upstream CSV retains original 
   - Timing over 203 common measured methods: median `avg op` ratio 1.067 (min 0.68, max 1.94). The largest ratios are sub-millisecond `MessageDigest_update()` (SHA-512, SHA3), about 0.6→1.2 ms, where a constant per-call cost dominates. The median is within the accepted layout-dependent variation (finalization decision 6).
 - Result: no defect found in the covered part. This adds nothing to the required gates; power removal is still outstanding.
 - Artifacts/logs (local, git-ignored): `build/external-test/pico-jcvm-max_crypto-arm-pico2-d39da9d8_20261223/results/all_20261223_200553.zip`.
+
+## 2026-12-23 v0.4.2 Windows power removal on d39da9d8
+
+- Step-Id: `20261223-2055-v042-power-removal`
+- Task: EXT_REQUESTS `WIN-V042-CAND-20261223` item 4; finalization decision 3 (no waiver)
+- When: '2026-12-23 20:50' - '2026-12-23 20:56'
+- Model: `Claude Opus 5.5`
+- Change: Records only. Filled the power-removal result into `RELEASE_NOTES_v0.4.2.md`, closed the Windows request and updated finalization item 9.
+- Validation: read `results/power-removal_20261223_204242.zip`, the user's run.
+  - Setup: chip `4CDA5BC1B136E46A`, reader `Pico2 JCVM CCID 0`, Windows 11 Education 10.0.26300. Script `power-removal.ps1` (SHA-256 `f4eeb44c…8905`; checks the image hash). `firmware_sha256=6ad41e4b…25e7`, the candidate empty card. 20:42:46–20:43:44, cuts=3.
+  - `checks.txt` ends `POWER_REMOVAL:PASS` with no failing check:
+    - Start: the card was not reflashed before this run (baseline uptime 2,195,997 ms, i.e. still the boot from the interrupted `all` run, same candidate image). The script found the leftover JCAlgTest package from that run and deleted it (`uninstall-leftover`, DELETE `9000`). It then confirmed ISD only (`registry-start-2`).
+    - Install and baseline: install rc 0; registry lists `PKG 4A43416C6754657374` and `APP 4A43416C675465737431`; SELECT `9000`; baseline boot count 1, `chip_reset=0x00010000`, `sw_error=14`, 5,180 APDUs.
+    - Cuts 1/2/3: off 6.1/6.1/6.0 s; uptime after replug 6,319/6,771/6,031 ms against 10,038/9,921/9,829 ms since the unplug (a fresh boot each time); boot count 1, APDU count 59, chip reset unchanged, `sw_error` 14 (no new internal errors); package and applet still registered; SELECT `9000`.
+    - End: uninstall rc 0, ISD only.
+  - Compared with the accepted `6efec0c0` run (`power-removal_20261214_215454`): same checks and the same post-boot APDU count (59); shorter off times (6 s versus 8–43 s), all above the 5 s minimum.
+- Result: the real power-removal gate (decision 3) passes on candidate `d39da9d8`. All four items of WIN-V042-CAND-20261223 are done. The remaining release-note placeholders:
+  - `ROM_NATIVE_CHECK` for the 7 other profiles;
+  - the independent review line.
+- Artifacts/logs (local, git-ignored): `build/external-test/pico-jcvm-max_crypto-arm-pico2-d39da9d8_20261223/results/power-removal_20261223_204242.zip`.

@@ -139,8 +139,9 @@ Working directory: /home/agentdev/projects/pico2-jcvm
    Windows runs are requested in EXT_REQUESTS `WIN-V042-CAND-20261223`.
 9. **Windows candidate runs.** GP suite, feature checks and JCAlgTest support
    mode passed on `4CDA5BC1B136E46A` (2026-12-23, progress.md
-   `20261223-2040-v042-windows-results`). Power removal (decision 3) not yet
-   run.
+   `20261223-2040-v042-windows-results`). Power removal (decision 3) passed:
+   `power-removal_20261223_204242`, three cuts (progress.md
+   `20261223-2055-v042-power-removal`).
 
 ## Work to do (in this order)
 

@@ -475,7 +475,9 @@ Return `results\features_*.zip`, `results\pqc_*.zip`,
 `results\power-removal_*.zip`, the package SHA-256, reader name and chip ID.
 Linux results on the same UF2: progress.md `20261223-2030-v042-linux-candidate`.
 
-Result (2026-12-23, user run, chip `4CDA5BC1B136E46A`, Windows 11 build 26300): items 1–3 passed (GP 69/0, ext-apdu 7/0, fndsa 471/0, ssd-dap 30/0, support mode 19/19 PQC rows `yes`); the extra delete, reconnect, pqcperf, jcmathlib and symmetric modes also passed. Boot count 1 and internal-error count 14 in every health record. **Item 4 (power removal) is still open:** no `power-removal_*.zip` was returned. Details in progress.md `20261223-2040-v042-windows-results`. A partial `all` run (`all_20261223_200553`, interrupted on purpose after 34 min) is analysed in `20261223-2045-v042-windows-all-partial`.
+Result (2026-12-23, user run, chip `4CDA5BC1B136E46A`, Windows 11 build 26300): items 1–3 passed (GP 69/0, ext-apdu 7/0, fndsa 471/0, ssd-dap 30/0, support mode 19/19 PQC rows `yes`); the extra delete, reconnect, pqcperf, jcmathlib and symmetric modes also passed. Boot count 1 and internal-error count 14 in every health record. Item 4 was returned later (below). Details in progress.md `20261223-2040-v042-windows-results`. A partial `all` run (`all_20261223_200553`, interrupted on purpose after 34 min) is analysed in `20261223-2045-v042-windows-all-partial`.
+
+Item 4 result (2026-12-23 20:42–20:43, chip `4CDA5BC1B136E46A`): `POWER_REMOVAL:PASS`, three cuts of 6.0–6.1 s, every check passed (progress.md `20261223-2055-v042-power-removal`). **All four items are done; request closed.**
 
 ## R042-1-4 — M33 callback stack margin
 
