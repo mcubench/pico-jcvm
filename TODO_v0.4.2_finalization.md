@@ -113,6 +113,11 @@ Working directory: /home/agentdev/projects/pico2-jcvm
    in-tree. The imported API history must leave `main` before any push, which
    is a history rewrite: the method (filter or new history), the fork location
    and the rewrite itself each need the user's explicit go-ahead.
+   Then (user, 2026-12-23): the API sources were converted to clean MIT stubs
+   (`20261223-1600-api-mit-stubs`): no Oracle documentation text or notice
+   remains in the tree, and the ROM mask is byte-identical. Earlier commits of
+   the imported API history still hold the 2020 files, so whether to keep the
+   submodule plan or the history rewrite is still open with the user.
 6. **Performance.** DECIDED (user, 2026-12-23): accept the layout-dependent
    symm timing (111–128 s, about ±8%) and state it in the notes. SRAM placement
    of hot VM code stays a TODO item for a later release.

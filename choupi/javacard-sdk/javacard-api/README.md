@@ -5,16 +5,19 @@ Global Platform specification v2.3 for education and research purposes.
 
 ## Copyright and license
 
-Copyright (C) 2020
+Copyright (c) 2020, National Cybersecurity Agency of France (ANSSI)
+Copyright (c) 2026 Petr Svenda
 
-This software is licensed under both MIT and Oracle OTN licenses: 
+MIT license, see [LICENSE](LICENSE.txt).
 
-* The Global Platform API and the Java Card Starter is under MIT licence. See
-[LICENSE](LICENSE.txt) file at the root folder of the project.
-* The Java Card technology is Copyright by Oracle (C). More information about
-Oracle license upon their [OTN
-License](https://www.oracle.com/a/tech/docs/javacard-otn-license-1.4.19.html).
-This API must be used regarding this license.
+The Java Card API sources under `src/java*` are stubs: package, class and
+member declarations, constants and the method bodies written for this VM. They
+contain no Java Card API documentation text; the stubs were rewritten from the
+2020 sources, which carried an Oracle notice, on 2026-12-23
+(`tools/api-mit-stubs.py`). The API specification itself is Oracle's; see the
+[Java Card documentation](https://docs.oracle.com/javacard/) for it. The
+Oracle Java Card SDK used to convert the API is not part of this tree (see
+Dependencies).
 
 ## Author
 

@@ -52981,3 +52981,23 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Model: `claude-opus-5-5`
 - Decision (user, 2026-12-23): `choupi/javacard-sdk/javacard-api` returns to a submodule; `rommask` and `os` stay imported. Not started: it needs a fork for the INV-03 API changes and a rewrite of `main` history since `v0.4.1` (the API import `6db3779d`); method, fork location and the rewrite need explicit user authorization.
 - Change: `TODO_v0.4.2_finalization.md` decision 5. Documentation only.
+
+## 2026-12-23 Java Card API sources converted to clean MIT stubs (75 min)
+
+- Step-Id: `20261223-1600-api-mit-stubs`
+- Task: user request after the Oracle notice inventory: convert the Java Card API files to clean MIT stubs.
+- Model: `claude-opus-5-5`
+- Method: new `tools/api-mit-stubs.py`, parsing Java string and character literals. For the 87 files with the 2020 Oracle notice it:
+  - removes every block and javadoc comment;
+  - removes every run of `//` comments whose joined text appears in the 2020 ANSSI import (`d490faf`, read from the saved repository in `build/pre-monorepo-submodules/javacard-api`). That is 79 runs: ISO 7816 status-word notes, section labels and old TODOs.
+  - keeps this project's 28 later comment runs (OwnerPIN durability, transactions, CCID notes);
+  - adds an MIT header (ANSSI 2020 and the project).
+
+  A dry run listed every kept and removed run before writing; a first pass that misaligned lines after multi-line comments was reverted and fixed. The 19 PQC/KEM files (project-written) and `tools/java-support/OwnerPINx*.java` (3 project files carrying a copied Oracle header) got only the project MIT header. The API README license section and `choupi/SOURCES.md` describe the stubs; the README no longer cites OTN terms.
+- Result: `git ls-files | xargs grep -l 'Oracle and/or its affiliates'` lists only this record and the inventory report.
+- Validation:
+  - Both profiles' API was recompiled from scratch (137 sources, converter rerun). `max_crypto` and `baseline` ARM builds pass with `ROM_NATIVE_CHECK` errors=0, and the generated ROM mask and JNI header are byte-identical before and after (`rommask_sha256=9a35de43…c7f0c7`, `jni_header_sha256=68c3865d…abde3c` in both profiles).
+  - `PQC_API_TOKENS:PASS`, `fixture-path --verify` PASS (111), `test-rom-native-check-negative` 20/0, `test-native-index` 10/0.
+  - No hardware run: the ROM is unchanged, so the firmware image is unchanged.
+  - Logs: `artifacts/logs/api-mit-stubs-20261223/` (local).
+- Open: earlier commits of the imported API history still contain the 2020 files with the Oracle notice. The submodule decision or a history rewrite is still the user's choice; nothing pushed.

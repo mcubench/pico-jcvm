@@ -1,6 +1,8 @@
 /*
- * Java Card 3.0.5 API implementation support.
- * Copyright (C) 2020, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2026 Petr Svenda
+ * SPDX-License-Identifier: MIT
+ *
+ * Java Card API implementation support for the pico-jcvm ROM.
  */
 
 package javacard.framework;

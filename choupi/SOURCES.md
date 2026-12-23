@@ -22,8 +22,11 @@ application order remain available at `e1b99184` under `tools/`.
 
 Keep the [OS license](os/LICENSE), [ROM generator license](javacard-sdk/rommask/LICENSE.txt),
 [API license](javacard-sdk/javacard-api/LICENSE.txt), [API copyright and license notes](javacard-sdk/javacard-api/README.md#copyright-and-license)
-and individual file notices together. The API notes refer to Oracle OTN
-terms for Java Card technology. Review those terms before redistribution.
+and individual file notices together. The Java Card API sources are MIT
+stubs without Oracle documentation text (rewritten 2026-12-23,
+`tools/api-mit-stubs.py`); earlier commits of the imported API history still
+hold the 2020 files with the Oracle notice. The Oracle SDK kits stay outside
+the tree (`javacard-api/sdks` gitlink).
 
 ## Checkout and build
 
