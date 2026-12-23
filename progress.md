@@ -53316,3 +53316,13 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Change: Moved the checklists to `docs/archive/` and updated relative links there and in the December 19 review.
 - Validation: Verified local link targets and ran `tools/security-requirements check` with zero errors.
 - Result: All three checklists are archived. Firmware is unchanged.
+
+## 2026-12-23 Add Pico 2 purchase step (1 minute)
+
+- Step-Id: `20261223-2137-pico-buy-step`
+- Task: Start the README Try it instructions with the board purchase.
+- When: 2026-12-23 21:37
+- Model: `gpt-6`
+- Change: Linked the Raspberry Pi Pico 2 product page and included the approximate price and Wi-Fi guidance.
+- Validation: Checked the product URL against the supplied link and reviewed the list numbering.
+- Result: The five steps run from buying the board to launching JCAlgTest.

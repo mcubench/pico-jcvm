@@ -46,20 +46,21 @@ The implementation is fully functional and is security hardened (but not yet equ
 
 You need a Raspberry Pi Pico 2, a USB data cable, Java, and PC/SC support.
 
-1. Download the following files.
+1. Buy a [Raspberry Pi Pico 2](https://www.raspberrypi.com/products/raspberry-pi-pico-2/) (~$6, Wi-Fi not required).
+2. Download the following files.
 
    - The normal ARM empty-card firmware `pico-jcvm-max_crypto-arm-pico2__latest.uf2` from the [Pico JCVM v0.4.2 release](https://github.com/mcubench/pico-jcvm/releases/tag/v0.4.2).
    - `gp.jar` from the [latest GlobalPlatformPro release](https://github.com/martinpaljak/GlobalPlatformPro/releases/latest).
    - The pinned [JCAlgTest 1.8.6/jc32 applet CAP with PQC support](tests/fixtures/external/jcalgtest/1.8.6/AlgTest_v1.8.6_jc32.cap) and [JCAlgTest 1.8.6 host client](tests/fixtures/external/jcalgtest/1.8.6-20261201-1155/client/AlgTestJClient.jar) from this repository. Save the CAP as `jcalgtest.cap` beside `gp.jar`. Keep the client's [dependency directory](tests/fixtures/external/jcalgtest/1.8.4/client/lib) beside its JAR as `lib`. A repository checkout already has this layout.
 
-2. Hold **BOOTSEL** button while connecting the Pico 2 into USB port. Copy the image onto the **RPI-RP2** drive; the board reboots as a USB smart-card reader. An **empty-card image erases installed applets and persistent data**.
-3. Install the pinned JCAlgTest applet.
+3. Hold **BOOTSEL** button while connecting the Pico 2 into USB port. Copy the image onto the **RPI-RP2** drive; the board reboots as a USB smart-card reader. An **empty-card image erases installed applets and persistent data**.
+4. Install the pinned JCAlgTest applet.
 
    ```bash
    java -jar gp.jar --install jcalgtest.cap
    ```
 
-4. Run the JCAlgTest client and select the Pico reader when prompted.
+5. Run the JCAlgTest client and select the Pico reader when prompted.
 
    ```bash
    java -jar AlgTestJClient.jar
