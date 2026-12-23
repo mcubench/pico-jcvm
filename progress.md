@@ -53306,3 +53306,13 @@ Validation note for this step: the byte-identical upstream CSV retains original 
   - `git log d39da9d8..HEAD -- src choupi sdk-ext CMakeLists.txt tools/patches config` is empty, so the tag ships the candidate's firmware sources. `security-requirements check` 0 errors.
 - Result: ready to tag. The release asset is the candidate empty-card UF2 `6ad41e4b…25e7`, published as `pico-jcvm-max_crypto-arm-pico2__latest.uf2` as for v0.4.1. The Windows bundle `9ec324df…0ac9` is optional.
 - Artifacts/logs: `build/fresh-clone-v042-build.log` (local).
+
+## 2026-12-23 Archive v0.4 finalization checklists (1 minute)
+
+- Step-Id: `20261223-2128-archive-v04-checklists`
+- Task: Move the three v0.4 release checklists out of the repository root.
+- When: 2026-12-23 21:28
+- Model: `gpt-6`
+- Change: Moved the checklists to `docs/archive/` and updated relative links there and in the December 19 review.
+- Validation: Verified local link targets and ran `tools/security-requirements check` with zero errors.
+- Result: All three checklists are archived. Firmware is unchanged.

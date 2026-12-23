@@ -2,7 +2,7 @@
 
 Created 2026-12-23. This is a prompt for an implementation agent, modelled on
 [TODO_v0.4.1_finalization.md](TODO_v0.4.1_finalization.md). It does not replace
-[TODO.md](TODO.md) or [RELEASE_PLAN.md](RELEASE_PLAN.md); claim work there by
+[TODO.md](../../TODO.md) or [RELEASE_PLAN.md](../../RELEASE_PLAN.md); claim work there by
 existing ID.
 
 # Task: close the gaps before sign-off of v0.4.2 in pico2-jcvm
@@ -12,8 +12,8 @@ Working directory: /home/agentdev/projects/pico2-jcvm
 ## Startup
 1. Read AGENTS.md, SPEC.md, SEC_SPEC.md, RELEASE_PLAN.md, TODO.md,
    .agent/HANDOFF.md, .agent/SESSION_CONTINUITY.md, .agent/QKB.md,
-   [choupi/SOURCES.md](choupi/SOURCES.md) and
-   [docs/plan_onlynative_inv03_20261220.md](docs/plan_onlynative_inv03_20261220.md).
+   [choupi/SOURCES.md](../../choupi/SOURCES.md) and
+   [docs/plan_onlynative_inv03_20261220.md](../../docs/plan_onlynative_inv03_20261220.md).
    Follow AGENTS.md exactly. Only the user may change an invariant. On any
    conflict, stop and record it in .agent/EXT_REQUESTS.md.
 2. Preserve existing uncommitted worktree changes. Do not commit or push unless
@@ -24,7 +24,7 @@ Working directory: /home/agentdev/projects/pico2-jcvm
 
 ## Where things stand (facts to verify, not to trust)
 - `v0.4.1` is tagged at `d58d1f50`. Its evidence is for candidate `47192cc2`
-  (notes: [RELEASE_NOTES_v0.4.1.md](RELEASE_NOTES_v0.4.1.md); Linux offline
+  (notes: [RELEASE_NOTES_v0.4.1.md](../../RELEASE_NOTES_v0.4.1.md); Linux offline
   112/0, physical 26/0 on `07E74C5D7A038DEC`, GP 69/69 Linux and Windows,
   feature checks, power removal waived by the user).
 - On 2026-12-23 `main` was fast-forwarded to `migration/monorepo` (`101ce089`).
@@ -107,7 +107,7 @@ Working directory: /home/agentdev/projects/pico2-jcvm
    review the terms before `main` is pushed. An agent lists every imported file
    with an Oracle notice and what it is (API stubs, SDK code, kits); the user
    decides on publishing. Nothing is pushed until then. Inventory:
-   [docs/reviews/oracle_notice_inventory_20261223.md](docs/reviews/oracle_notice_inventory_20261223.md).
+   [docs/reviews/oracle_notice_inventory_20261223.md](../../docs/reviews/oracle_notice_inventory_20261223.md).
    DECIDED (user, 2026-12-23, after the inventory): `javacard-api` goes back to
    a submodule (INV-03 API edits live in a fork); `rommask` and `os` stay
    in-tree. The imported API history must leave `main` before any push, which

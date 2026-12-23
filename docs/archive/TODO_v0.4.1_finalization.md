@@ -2,7 +2,7 @@
 
 Created 2026-12-20. This is a prompt for an implementation agent, modelled on
 [TODO_v0.4_finalization.md](TODO_v0.4_finalization.md). It does not replace
-[TODO.md](TODO.md) or [RELEASE_PLAN.md](RELEASE_PLAN.md); claim work there by
+[TODO.md](../../TODO.md) or [RELEASE_PLAN.md](../../RELEASE_PLAN.md); claim work there by
 existing ID.
 
 # Task: close the gaps before sign-off of v0.4.1 in pico2-jcvm

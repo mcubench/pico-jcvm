@@ -1,7 +1,7 @@
 # TODO: v0.4 finalization (agent task prompt)
 
 Created 2026-12-18. This is a prompt for an implementation agent. It does not
-replace [TODO.md](TODO.md) or [RELEASE_PLAN.md](RELEASE_PLAN.md); claim work
+replace [TODO.md](../../TODO.md) or [RELEASE_PLAN.md](../../RELEASE_PLAN.md); claim work
 there by existing ID.
 
 # Task: close the implementable gaps for the v0.4 release in pico2-jcvm
