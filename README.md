@@ -48,7 +48,7 @@ You need a Raspberry Pi Pico 2, a USB data cable, Java, and PC/SC support.
 
 1. Download the following files.
 
-   - The normal ARM empty-card firmware `pico-jcvm-max_crypto-arm-pico2__latest.uf2` from the [Pico JCVM v0.4 release](https://github.com/mcubench/pico-jcvm/releases/tag/v0.4).
+   - The normal ARM empty-card firmware `pico-jcvm-max_crypto-arm-pico2__latest.uf2` from the [Pico JCVM v0.4.1 release](https://github.com/mcubench/pico-jcvm/releases/tag/v0.4.1).
    - `gp.jar` from the [latest GlobalPlatformPro release](https://github.com/martinpaljak/GlobalPlatformPro/releases/latest).
    - The pinned [JCAlgTest 1.8.6/jc32 applet CAP with PQC support](tests/fixtures/external/jcalgtest/1.8.6/AlgTest_v1.8.6_jc32.cap) and [JCAlgTest 1.8.6 host client](tests/fixtures/external/jcalgtest/1.8.6-20261201-1155/client/AlgTestJClient.jar) from this repository. Save the CAP as `jcalgtest.cap` beside `gp.jar`. Keep the client's [dependency directory](tests/fixtures/external/jcalgtest/1.8.4/client/lib) beside its JAR as `lib`. A repository checkout already has this layout.
 

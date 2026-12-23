@@ -52471,3 +52471,10 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Change: `RELEASE_NOTES_v0.4.1.md`: dropped "(draft, unreleased)"; added known limits for the Windows `all` counter rise and for the tests not run on the candidate; pointed the review line at TODO.md. `TODO.md` `SEC-V041-REVIEW`: listed the items left open at `47192cc2` (review and fix status, the counter rise, persistent-boolean and rollback-failure not run on the candidate, the waiver, the host overlay change, the retained allocation after INS 07).
 - Check: `git log 47192cc2..HEAD` over `src`, `choupi`, `sdk-ext` is empty, so the notes still describe the shipped firmware.
 - Result: documentation only; tag and release are the user's.
+
+## 2026-12-23 — README links the v0.4.1 release
+
+- Step-Id: `20261223-1100-readme-v041-link`
+- Change: `README.md` line 51: the firmware download link now points to the v0.4.1 release page instead of v0.4. No other content changed.
+- Note: the `v0.4.1` tag stays on `d58d1f50`; this commit follows it. The linked release needs the `pico-jcvm-max_crypto-arm-pico2__latest.uf2` asset attached.
+- Result: documentation only.
