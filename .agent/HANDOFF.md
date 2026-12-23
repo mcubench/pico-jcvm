@@ -17,7 +17,7 @@ See [session continuity](SESSION_CONTINUITY.md) for runner locking and entry for
   (`20261219-1545-fndsa`). Not a release candidate; `fd15bd31` is unchanged.
 
 - F42DD9D07D6D2B07 (`01 00`) — normal `max_crypto` empty-card UF2 `4a8055e0…1a42`
-  (firmware `b6314731…46b8`) of merge `ac197d4c` (branch `migration/monorepo`), ISD only
+  (firmware `b6314731…46b8`) of merge `352aa777` (branch `migration/monorepo`), ISD only
   after physical checks and GP 69/0 (`20261222-1130-merge-main-validation`).
 - 07E74C5D7A038DEC (`00 00`) — v0.4.1 candidate `47192cc2` empty-card UF2
   `d8a12123…0a0e` (firmware `b46ecf89…e2a4`): GP suite 69/0, ext-apdu 7/0,

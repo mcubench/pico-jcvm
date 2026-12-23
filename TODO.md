@@ -549,7 +549,7 @@ Agent review done (`20261213-2920-ctx01-review-agent`, fresh same-model agent, n
       `rollback-failure-physical` not run (reflashes the token).
     - Power removal waived for `47192cc2` (user, 2026-12-22).
     - Host overlay `src/pc_rp2350_overlay_fs.cpp`: the fake flash tolerates
-      programming 0xff over a written byte (committed in `31d6701d`,
+      programming 0xff over a written byte (committed in `101ce089`,
       `20261223-1230-overlay-fs-program-ff`).
     - Retained allocation after INS 07 (see the persistent-boolean entry below).
   - Daily review 2026-12-22 (`docs/reviews/daily/2026-12-22.md`):
@@ -1311,7 +1311,7 @@ See the [review](docs/archive/review_20261106.md) and [detailed cases](.agent/ar
 
 - [x] **PERF-MERGE-20261222 — Symmetric KAT about 9% slower after merging main into migration/monorepo.** P2. Closed 2026-12-22: code-layout variance, not a code-path regression (`20261222-1900-perf-merge-layout`).
   Measured on F42D with the same client and host; each image passed 2208/0. Run-to-run spread is 0.1 s.
-  - Pre-merge `ad380e5e`: 111.3 / 111.4 s. Merge: 120.1 / 120.0 / 120.1 s.
+  - Pre-merge `74906c1a`: 111.3 / 111.4 s. Merge: 120.1 / 120.0 / 120.1 s.
   - Merge with `daca43f3` reverted: 119.5 / 119.5 s.
   - Merge with 1,024 or 14,360 B of unexecuted padding at the start of `.text`: 118.5 and 117.3 s.
   - Merge with all VM-side main changes restored to pre-merge: 111.7 s. Restoring only the dispatch-generator group gave 127.0 s; only `jc_method.cpp` (which removes code) gave 125.3 s.
@@ -1369,12 +1369,12 @@ See the [review](docs/archive/review_20261106.md) and [detailed cases](.agent/ar
 
 ### INV03-REVIEW-20261221
 
-Independent review of `164fd4e3` and `f6a141f5` (context `af352496`,
-`a81ce1ec`), Step-Id `20261221-0900-inv03-independent-review`. Not fixed by
+Independent review of `5f61f55b` and `bb3a8cb8` (context `5663bf5f`,
+`b2a9518a`), Step-Id `20261221-0900-inv03-independent-review`. Not fixed by
 the reviewer.
 
 - [x] **D1 (CAP-11; SPEC INV-03 context): ROM Descriptor type offsets are 2
-  bytes short.** *Fixed in `04d8cf7b` (`20261221-1000-inv03-review-fixes`).
+  bytes short.** *Fixed in `6a70cb82` (`20261221-1000-inv03-review-fixes`).
   Reviewer verification `20261221-1100-inv03-review-verification`: on a
   fresh max_crypto build (linked ROM `167c35c9…fd17`), all 856 method
   `type_offset` values and all 249 `constant_pool_types` values land on a
@@ -1403,7 +1403,7 @@ the reviewer.
   Oracle-converted fixture CAPs under `tests/fixtures/external` use base 0.
   `getShareableMethodSignature` (`choupi/src/jc_bytecodes/bc_invoke.cpp:247-330`)
   reads at base 0, so it returns a wrong signature for every ROM interface
-  method. Before `164fd4e3` the misaligned counts made the walk fail; now it
+  method. Before `5f61f55b` the misaligned counts made the walk fail; now it
   succeeds with the wrong type. Failure scenario: a server applet implements
   `org.globalplatform.Application` and a client calls
   `processData(byte[],short,short)` through SIO; the VM reads nibbles
@@ -1419,7 +1419,7 @@ the reviewer.
   `type_offset` and `constant_pool_types` value hits a `type_desc` start at
   base 0.
 - [x] **D2 (compatibility; fail-closed; user decision needed): GPSystem's
-  export token moved from 12 to 11.** *Fixed in `04d8cf7b`. Reviewer
+  export token moved from 12 to 11.** *Fixed in `6a70cb82`. Reviewer
   verification: the generated `globalplatform.jca` and
   `javacard-rom-metadata.h` give `PlateformeGlobale` 11, `GPSystem` 12,
   `entity_file` 13 and `globalServiceProvider` 14. Each shell is
@@ -1436,7 +1436,7 @@ the reviewer.
   change, and `org.globalplatform` has no token remap
   (`choupi/src/jc_handlers/jc_cp.cpp:55-90`). The Phase 0 decision
   (`20261220-1515-inv03-phase0`) required keeping these class shells for
-  exactly this reason. Neither `f6a141f5` nor its EXT_REQUESTS resolution
+  exactly this reason. Neither `bb3a8cb8` nor its EXT_REQUESTS resolution
   mentions the shift. Failure scenario: a package built against the
   previous ROM export, or already stored on a token, that invokes
   `GPSystem.getCVM` with class token 12 is refused at INSTALL (CAPIN-06) or
@@ -1445,7 +1445,7 @@ the reviewer.
   or restore three code-free public placeholders ahead of GPSystem.
 - [x] **D3 (gate hardening, SEC_INV_003/CAP-11): `tools/rom_method_records.py`
   trusts the Descriptor.** *Closed by reviewer verification
-  `20261221-1700-inv03-review-verification-3` of `d335fe44` on max_crypto
+  `20261221-1700-inv03-review-verification-3` of `9be179e4` on max_crypto
   ROM `a121e399…2730`:
   - The gate passes with no ambiguous `.jca` key.
   - Swapping the index bytes of every pair of same-shape trampolines is
@@ -1465,7 +1465,7 @@ the reviewer.
   are an error. The real ROMs of all 8 profiles have no ambiguous binding.
   The negative test swaps the `copyPrimitiveArrayRangeAtomic` and
   `NonAtomic` trampolines and is rejected (17/17).*
-  Earlier status (938a5922): *Mostly done in `938a5922`
+  Earlier status (fa235ecb): *Mostly done in `fa235ecb`
   (`20261221-1300-inv03-review-hardening`). Reviewer verification
   `20261221-1500-inv03-review-verification-2` on max_crypto ROM
   `a121e399…2730`:
@@ -1527,7 +1527,7 @@ the reviewer.
   the generator (resolve the external token, or fail the build when a
   name is not found) and extend the gate (D3 f).
 - [x] **D5 (CAP-11, latent; found 2026-12-21 by the D3 e check): ROM type
-  descriptors repeat a class reference.** *Fixed in `938a5922` and verified
+  descriptors repeat a class reference.** *Fixed in `fa235ecb` and verified
   (`20261221-1500-inv03-review-verification-2`). The reviewer's parser finds
   8 malformed type descriptors on `167c35c9…fd17` (in packages that include 00, 07 and 08,
   for example `6 8000 8000 4 4 6 8000 8000 4 4`), and 0 of 257 on
@@ -1543,7 +1543,7 @@ the reviewer.
   (fail-closed). The loop now stops at the first match.
 - [x] **D6 (gate hardening, low; found in verification 3): method identity
   ignores the method descriptor and the dispatch code.** *Closed by reviewer
-  verification `20261221-1900-inv03-review-verification-4` of `1fcc626e`
+  verification `20261221-1900-inv03-review-verification-4` of `4f67c34d`
   (max_crypto ROM `a121e399…2730`; gate PASS; negative test 19/19). The
   reviewer's own mutations of `jni.hpp` and the comment:
   - Rejected: case 0 calls the NonAtomic native; a case calls two natives;
@@ -1606,8 +1606,8 @@ the reviewer.
   rebuild with `trigger.patch`, reproduce with a telemetry build and a
   serial capture, and check the USB and CCID paths and the stack
   high-water mark.
-- [x] **Doc nits** (resolved by `04d8cf7b`: G2 wording and EXT_REQUESTS now say public; the negative test is 10/10 again). The SEC_INV_003 agent draft cites
-  `test-rom-native-check-negative 10/10`; it is 9/9 since `f6a141f5`. The
+- [x] **Doc nits** (resolved by `6a70cb82`: G2 wording and EXT_REQUESTS now say public; the negative test is 10/10 again). The SEC_INV_003 agent draft cites
+  `test-rom-native-check-negative 10/10`; it is 9/9 since `bb3a8cb8`. The
   `.agent/EXT_REQUESTS.md` resolution says "package-private marker
   interface", but `PackagePlaceholder` is public, as progress says. In the
   check-inventory G2 row, `bGP_AID` was `public static final byte[]` (a

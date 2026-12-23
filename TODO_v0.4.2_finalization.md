@@ -27,7 +27,7 @@ Working directory: /home/agentdev/projects/pico2-jcvm
   (notes: [RELEASE_NOTES_v0.4.1.md](RELEASE_NOTES_v0.4.1.md); Linux offline
   112/0, physical 26/0 on `07E74C5D7A038DEC`, GP 69/69 Linux and Windows,
   feature checks, power removal waived by the user).
-- On 2026-12-23 `main` was fast-forwarded to `migration/monorepo` (`31d6701d`).
+- On 2026-12-23 `main` was fast-forwarded to `migration/monorepo` (`101ce089`).
   The old submodule checkouts of the main checkout were moved, not deleted, to
   `build/pre-monorepo-submodules/`. Firmware and SDK sources changed after the
   tag (`git log v0.4.1..HEAD -- src choupi sdk-ext CMakeLists.txt`):
@@ -55,12 +55,12 @@ Working directory: /home/agentdev/projects/pico2-jcvm
     (`20261223-1230-overlay-fs-program-ff`).
   Evidence for `47192cc2` does not transfer to this source.
 - **Development evidence (not candidate evidence).**
-  - F42D merge image `ac197d4c`, normal `max_crypto`, empty-card UF2
+  - F42D merge image `352aa777`, normal `max_crypto`, empty-card UF2
     `4a8055e0…1a42` (`20261222-1130-merge-main-validation`): GP 69/0, symm
     2208/0, PQC 1350/0, JCSystem transaction 76/0, exception-field 35/0, RMI
     arrays, static offset and Descriptor checks.
   - Emulator: security unit 52/0, VPCD 59/1. The one failure,
-    `install-failure-inventory-vpcd`, is fixed in `31d6701d` (2/0).
+    `install-failure-inventory-vpcd`, is fixed in `101ce089` (2/0).
   - INV-03 regression 26/0 and native-check negative tests 20/0.
 - **Performance.** Symm APDU span varies from 111 to 128 s between builds with
   the same code, set by flash code layout (PERF-MERGE-20261222, LAYOUT-STALL
@@ -123,7 +123,10 @@ Working directory: /home/agentdev/projects/pico2-jcvm
    (`20261223-1700-api-history-rewrite`); the old history stays only on the
    local branch `backup/main-before-api-history-rewrite-20261223`, which must
    not be pushed (`migration/monorepo` and its worktree were deleted,
-   `20261223-1745-remove-monorepo-branch`).
+   `20261223-1745-remove-monorepo-branch`). A second rewrite removed the GlobalPlatform
+   API javadoc from every commit as well (`20261223-1800-gp-javadoc-history`;
+   backup `backup/main-before-gp-javadoc-rewrite-20261223`, also not to be
+   pushed).
 6. **Performance.** DECIDED (user, 2026-12-23): accept the layout-dependent
    symm timing (111–128 s, about ±8%) and state it in the notes. SRAM placement
    of hot VM code stays a TODO item for a later release.

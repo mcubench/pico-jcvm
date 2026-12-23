@@ -3,7 +3,7 @@
 Read-only inventory supporting v0.4.2 decision 5 (redistribution of imported
 API sources). It states facts and options. It is not a legal assessment.
 
-Scope: every path from `git ls-files` on `main` at `6ba5ec90` (2,291 entries).
+Scope: every path from `git ls-files` on `main` at `6f3950dc` (2,291 entries).
 Gitlinks are listed, but their contents are not inspected. The search covered
 `Copyright … Oracle|Sun Microsystems`, `Oracle and/or its affiliates`,
 proprietary markers, `OTN`, jar manifests, CAP manifests and
@@ -16,7 +16,7 @@ tests are "test oracle" wording and are excluded.
   visibility was not checked (no network access). README links GitHub
   releases (`/releases/tag/v0.4`), which suggests a public repository.
 - `v0.4.1` is an ancestor of `origin/main` (`036a7ef9`). Local `main` is 142
-  first-parent commits ahead of `origin/main`. The import is merge `c0cd6379`.
+  first-parent commits ahead of `origin/main`. The import is merge `964bcb59`.
 - In `v0.4.1`, the three components were **gitlinks** to `gavz/choupi-os@f12c5979`,
   `gavz/rommask@6736a0cd` and `gavz/javacard-api@ea7259be`. Those are the same
   pins that `choupi/SOURCES.md` lists as imported.
@@ -201,7 +201,7 @@ unverified.
    push looks like v0.4.1 for this component, with the same gitlink pattern as
    before. INV-03 edits then go to the `gavz/javacard-api` fork, which already
    holds `ea7259be`, and that fork must be pushed. The trade-off is losing
-   single-tree edits and needing a rewrite of `c0cd6379` (or a new history), because
+   single-tree edits and needing a rewrite of `964bcb59` (or a new history), because
    the API history is already in `main`. That rewrite is a destructive Git
    operation and needs explicit authorization.
 3. **Replace the Oracle-header stubs with clean-room stubs.** Remove the Oracle
