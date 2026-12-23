@@ -444,6 +444,37 @@ reader name and chip ID. Not yet run on Linux with this exact UF2.
 
 Result (2026-12-22, user run, chip `4CDA5BC1B136E46A`): items 1 and 2 passed (GP 69/0, ext-apdu 7/0, fndsa 471/0, ssd-dap 30/0); a campaign of delete, pqc, pqcperf, jcmathlib, symmetric and reconnect also passed; the final `all` run is ignored (token not removed, user decision). Details in progress.md `20261222-2010-win-results-47192cc2`.
 
+## WIN-V042-CAND-20261223 — Windows runs on the v0.4.2 candidate
+
+Created 2026-12-23. Candidate `d39da9d8`, normal `max_crypto`. Package
+`build/external-test/pico-jcvm-max_crypto-arm-pico2-d39da9d8_20261223.zip`
+(SHA-256 `9ec324df6df7fa22cae7b7636849c29854b662a73426f0d1d0b09cfb4ea40ac9`),
+empty-card UF2 `6ad41e4bbc020eaa4be4ea9561687ef843dc7946b8a1557bfdf1e729bcaa25e7`.
+The power-removal script is beside the package, not inside it:
+`build/external-test/power-removal-d39da9d8/power-removal.ps1` (SHA-256
+`f4eeb44cb32e49a66896cbd64aaa3f5f42c6f17d99087b91cb639cc904b48905`), the
+`6efec0c0` script with only the expected image hash changed. Copy it into the
+extracted package folder. Use one dedicated disposable token and no other
+smart-card reader. Java 17+. Scope per user decision 4 (2026-12-23).
+
+1. `powershell -NoProfile -ExecutionPolicy Bypass -File .\run-features.ps1 -Modes gp`:
+   GP suite 69/69, DF7E boot count stays 1.
+2. `powershell -NoProfile -ExecutionPolicy Bypass -File .\run-features.ps1`:
+   ext-apdu 7/7, fndsa `APDU:SUMMARY pass=471 fail=0`, ssd-dap 30/30.
+3. JCAlgTest support mode: `$env:PICO_JCVM_RUN_MODE='pqc'` and
+   `run-test.ps1` in a child PowerShell (README "Run a single mode from Windows"). All 19 PQC rows
+   report `yes`, no error rows, `health_boot_count` 1. The 5–8 h `all` run is
+   not required.
+4. Real power removal, three cuts (user decision 3, 2026-12-23, no waiver):
+   flash the empty card, then
+   `powershell -NoProfile -ExecutionPolicy Bypass -File .\power-removal.ps1`.
+   Expected `POWER_REMOVAL:PASS`: each cut keeps the package and applet,
+   SELECT 9000, boot count 1, no new internal-error SW; ISD only at the end.
+
+Return `results\features_*.zip`, `results\pqc_*.zip`,
+`results\power-removal_*.zip`, the package SHA-256, reader name and chip ID.
+Linux results on the same UF2: progress.md `20261223-2030-v042-linux-candidate`.
+
 ## R042-1-4 — M33 callback stack margin
 
 Pending hardware authorization. Measure minimum remaining native stack on

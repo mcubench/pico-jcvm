@@ -99,25 +99,41 @@ directly.
 
 ## Compatibility and validation
 
-- **Candidate.** Source `<TBD commit>`, profile `max_crypto`, normal mode
-  (telemetry, profiling and test hooks off). Firmware UF2 SHA-256 `<TBD>`,
-  empty-card UF2 SHA-256 `<TBD>`, Windows bundle SHA-256 `<TBD>`.
-  `ROM_NATIVE_CHECK` errors=0 in all 8 profiles: `<TBD on the candidate>`.
-- **GlobalPlatform suite.** `<TBD>`/69 on Linux (`<TBD chip ID>`) and
+- **Candidate.** Source `d39da9d8`, profile `max_crypto`, normal mode
+  (telemetry, profiling and test hooks off; `NO_DEBUG_TRACES:PASS`), CPLC
+  `D39DA9D88638B046`, image build ID `AF6F05FF0F6A95895CB08E3AF9BCA7DE`.
+  Firmware UF2 SHA-256
+  `1d039f3a3984eff7928950b51dd079248795e11ce754689669d759d58824900d`,
+  empty-card UF2 SHA-256
+  `6ad41e4bbc020eaa4be4ea9561687ef843dc7946b8a1557bfdf1e729bcaa25e7`,
+  Windows bundle SHA-256
+  `9ec324df6df7fa22cae7b7636849c29854b662a73426f0d1d0b09cfb4ea40ac9`.
+  `ROM_NATIVE_CHECK` errors=0 on the candidate `max_crypto` build; the other
+  7 profiles: `<TBD>`.
+- **GlobalPlatform suite.** 69/69 on Linux (`F42DD9D07D6D2B07`) and
   `<TBD>`/69 on Windows (`<TBD chip ID>`) on the candidate's empty-card image.
-- **Feature checks.** Extended card-manager APDUs `<TBD>`/7, SSD/DAP
-  `<TBD>`/30 and FN-DSA `<TBD>`/471 on Linux and Windows.
+- **Feature checks.** Extended card-manager APDUs 7/7, SSD/DAP 30/30 and
+  FN-DSA 471/471 on Linux (`F42DD9D07D6D2B07`, with the bundle's own feature
+  classes); Windows: `<TBD>`.
 - **Windows JCAlgTest.** Support mode on the candidate: `<TBD>` (required for
   this release, maintainer decision 2026-12-23, because every API method's
   dispatch changed). The 6-hour `all` run is not required.
 - **INV-03 checks on hardware.** JCSystem transaction probe (including the
   OwnerPIN subclass case), exception fields, RMI arrays, static offsets,
-  Descriptor class references, PQC vectors and symmetric crypto: `<TBD>`.
-  OwnerPIN persistence checks (`test-persistent-boolean-physical` and the
-  OwnerPIN tear cases): `<TBD>`.
-- **Host and hardware security tests.** Offline `--tier all`: `<TBD>`.
-  Physical tier: `<TBD>`; nested-callback suite `<TBD>`; 64/65-frame batch
-  `<TBD>`; three clean-flash JCAlgTest support passes `<TBD>`.
+  Descriptor class references, PQC vectors and symmetric crypto: all pass on
+  F42D (transaction probe 76/0, PQC 1350/0, symmetric crypto 2208/0 in 124 s
+  against the 300 s budget, asymmetric crypto 4713/0 with RSA-4096 refused as
+  this profile declares). `test-persistent-boolean-physical` passes; no dedicated physical
+  OwnerPIN tear test exists, so power-cut durability rests on the Windows
+  power-removal run.
+- **Host and hardware security tests.** Offline `--tier all`: 114/0.
+  Physical tier on F42D: 26/26 (24 in the first run; the transaction and
+  allocation-pressure runners passed when rerun alone after a harness
+  conflict); nested-callback suite 11/11; 64/65-frame batch 6/6; physical
+  identity check refuses a mismatched build ID (4/4 refusals). Three
+  clean-flash JCAlgTest support passes on `07E74C5D7A038DEC`: each
+  `COMPARE:PASS` (8,626 rows) and `PQC_SUPPORT:PASS` (19 rows), ISD only
+  afterwards.
 - **Power removal.** Real power removal with three cuts on Windows is required
   for this candidate (maintainer decision 2026-12-23): `<TBD>`.
 - **Development evidence before the candidate** (not candidate evidence):

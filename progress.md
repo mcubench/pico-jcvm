@@ -53162,3 +53162,42 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: R042-1-1 and R042-1-2 resolved on main 763a1149 by code reasoning and offline regressions. Original low findings and CAP-11 finding remain open. No entire-release verdict.
 - Decision: Accept both fixes; neither remains a release blocker. Keep SEC_INV_015 and BCV-23 at their broader tracked statuses.
 - Artifacts/logs: `build/r042-followup-arm.log`, `build/r042-followup-arm2.log`, `build/r042-followup-pc.log`, `build/r042-followup-fixture.log`, `build/r042-followup-library.log`, `build/r042-followup-hooks.log`, `build/r042-followup-bootstrap.log`, `build/r042-followup-ccid.log`, `build/r042-followup-restore.log`.
+
+## 2026-12-23 v0.4.2 Linux candidate tests on d39da9d8
+
+- Step-Id: `20261223-2030-v042-linux-candidate`
+- Task: `TODO_v0.4.2_finalization.md` part B (candidate evidence), part C (Windows package); user decisions of 2026-12-23
+- When: '2026-12-23 17:21' - '2026-12-23 20:32'
+- Model: `Claude Opus 5.5`
+- Change: Records only. The user deferred R042-1-4, R042-1-5 and the `6999` internal-error counter rise to after v0.4.2 (TODO.md, finalization decision 7). Filled in the Linux candidate values in `RELEASE_NOTES_v0.4.2.md`; the Windows values stay `<TBD>`. Added EXT_REQUESTS `WIN-V042-CAND-20261223`. HANDOFF run `v042-cand` closed (`- none`).
+- Candidate: `d39da9d8` (firmware identical to `763a1149`; `d39da9d8` changes only review docs). Normal `max_crypto`, `tools/build arm` with 0 compiler warnings, `ROM_NATIVE_CHECK` errors=0, `NO_DEBUG_TRACES:PASS`. CPLC `D39DA9D88638B046`, image build ID `AF6F05FF0F6A95895CB08E3AF9BCA7DE`.
+  - Firmware UF2 `1d039f3a3984eff7928950b51dd079248795e11ce754689669d759d58824900d`.
+  - Empty-card UF2 `6ad41e4bbc020eaa4be4ea9561687ef843dc7946b8a1557bfdf1e729bcaa25e7`.
+  - Windows bundle `build/external-test/pico-jcvm-max_crypto-arm-pico2-d39da9d8_20261223.zip`, SHA-256 `9ec324df6df7fa22cae7b7636849c29854b662a73426f0d1d0b09cfb4ea40ac9`, packaged from a clean tracked worktree.
+  - Power-removal script for Windows: `build/external-test/power-removal-d39da9d8/power-removal.ps1` (SHA-256 `f4eeb44c…8905`), the `6efec0c0` script with only the expected image hash changed. It is not in the zip, so the zip and its hash are unchanged.
+- Validation:
+  - **Offline** `tools/test-security-unit --tier all`: 114/0/0. A reviewer build overlapped the start (17:14–17:19:46); the emulator runners started at 17:21:50, after the reviewer's restore build, so the result stands.
+  - **F42D** (`F42DD9D07D6D2B07`, reader suffix `02 00`), each block from a fresh empty-card flash:
+    - First run: physical tier 24/2, sio-nested 11/0, `test-persistent-boolean-physical` PASS (cleanup PASS), RMI arrays rc=0, PQC 1350/0, symmetric crypto 2208/0 in 124 s (300 s budget).
+    - Failures in the first run, all from the harness, not the firmware:
+      - I ran the 07E7 support passes in parallel. The PC/SC tools refuse while any JCAlgTest run is live (`live_campaign`), on any token. That blocked the identity-mismatch check (rc=2) and the GP suite (rc=1 at 0 s).
+      - `jcsystem-transaction-physical` passed 76/0, but its GP cleanup was refused for the same reason. The leftover probe package then made the frame batch refuse to start and most likely caused the `allocation-pressure-physical` SETUP failure.
+      - `test-asymm-crypto-pcsc` ran without `PICO_JCVM_SUPPORT_PROFILE=max_crypto`, so it expected RSA-4096 (known harness gap, `20261211`).
+    - Rerun alone after the 07E7 passes finished (nothing else on PC/SC):
+      - `jcsystem-transaction-physical` and `allocation-pressure-physical` 2/0 (transaction probe 76/0);
+      - 64/65-frame batch 6/0;
+      - identity mismatch: `image_build_id` set to `…01` in `build/arm/build-provenance.txt`; all 4 runners refused ("token image identity … does not match"), then the file was restored (cmp PASS);
+      - asymmetric crypto with the profile variable: 4713/0, ECDSA key lifetimes 22/0;
+      - `test-gppro-physical` 69/0;
+      - features with the bundle's own classes and `gp26.jar`: ext-apdu 7/0, fndsa 3/0 (vectors `APDU:SUMMARY pass=471 fail=0`), ssd-dap 30/0.
+    - Physical tier combined: 26/26. Ended on the empty card, ISD only.
+  - **07E7** (`07E74C5D7A038DEC`, suffix `01 00`): three JCAlgTest support passes, each from a fresh empty-card flash. Each pass: jc305 `COMPARE:PASS` (8,626 rows matched), jc32 `PQC_SUPPORT:PASS rows=19` with none missing, uninstall rc=0, ISD only after.
+  - **Not covered:**
+    - No dedicated physical OwnerPIN tear test exists. The transaction probe's OwnerPIN lifecycle cases and the persistent-boolean test pass; power-cut durability rests on the Windows power-removal run.
+    - `test-rollback-failure-physical` was not run (it needs a test-hooks image).
+    - Finalization B7 (`CHOUPI:FS_APDU` for the native OwnerPIN paths) is still open.
+    - `ROM_NATIVE_CHECK` was checked only for `max_crypto`, not the other profiles.
+    - The fresh-clone build is still open.
+  - Long runs: three support passes (about 2 h), required by finalization B4 because API dispatch changed. No performance campaign was run.
+- Result: All Linux candidate checks pass on `d39da9d8`. The Windows runs are pending (WIN-V042-CAND-20261223).
+- Artifacts/logs (local): `artifacts/logs/v042-candidate-d39da9d8/` (`f42d/`, `f42d-rerun/`, `features-f42d/`, `support-07e7/`, `security-tier-all.log`, `build-arm.log`, `no-debug-traces.log`, `package-*.log`).

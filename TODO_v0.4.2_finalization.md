@@ -130,6 +130,13 @@ Working directory: /home/agentdev/projects/pico2-jcvm
 6. **Performance.** DECIDED (user, 2026-12-23): accept the layout-dependent
    symm timing (111–128 s, about ±8%) and state it in the notes. SRAM placement
    of hot VM code stays a TODO item for a later release.
+7. **Deferred review items.** DECIDED (user, 2026-12-23): R042-1-4 (callback
+   stack margin), R042-1-5 (receiver assignability in PIN and service natives)
+   and the `6999` internal-error counter rise move after v0.4.2. They are not
+   release gates.
+8. **Linux candidate tests.** Done on `d39da9d8` (2026-12-23), all passing
+   after the reruns; see progress.md `20261223-2030-v042-linux-candidate`.
+   Windows runs are requested in EXT_REQUESTS `WIN-V042-CAND-20261223`.
 
 ## Work to do (in this order)
 
