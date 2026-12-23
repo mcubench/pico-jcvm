@@ -478,57 +478,77 @@ Class_Handler::doGetPublicMethodOffset(Package &package,
   auto token = std::make_pair(package, claz);
   const uint8_t embedded_method_token = public_method_offset;
 
-  // A ROM caller uses the embedded API's token namespace, while the
-  // applet's public method table uses the imported JC API's token namespace.
-  // Convert only while searching dynamic classes; restore the embedded token
-  // when lookup crosses back into the ROM superclass.
+  // A ROM caller uses the embedded API's token namespace, while uploaded
+  // classes use the imported JC API's token namespace. Every uploaded class
+  // in the receiver's chain shares one namespace: an applet subclass of an
+  // uploaded library class inherits the library's tokens through its export,
+  // and the library's tokens come from the API it imported. So find the last
+  // uploaded class, the one whose superclass is in ROM, and convert the
+  // embedded token through that class's import. Use the converted token for
+  // every uploaded class and the embedded token again once lookup reaches
+  // ROM (DR-20261222-L1: restoring it at the first package boundary skipped
+  // an uploaded library's overrides).
+  uint8_t dynamic_method_token = embedded_method_token;
   if (reverse_embedded_token_for_dynamic_class &&
       FlashMemory_Handler::isDynamicPackageID(token.first.getPackageID())) {
-    auto superclass = token;
-    for (uint16_t depth = 0;
-         depth < 256 && !superclass.second->super_class_ref.isExternalClassRef();
-         ++depth) {
-      if (superclass.second->isObjectClass()) break;
-      cp_handler.setPackage(superclass.first);
-      superclass = cp_handler.classref2class(
-          superclass.second->super_class_ref);
-    }
-    if (!superclass.second->isObjectClass() &&
-        superclass.second->super_class_ref.isExternalClassRef() &&
-        FlashMemory_Handler::isDynamicPackageID(superclass.first.getPackageID())) {
-      const auto &external_ref =
-          superclass.second->super_class_ref.external_classref;
-      const auto *imported_package = Import_Handler(superclass.first)
-          .getPackageAID(external_ref.package_token & 0x7F);
-      if (imported_package == nullptr) {
+    auto dynamic_class = token;
+    bool found_rom_superclass = false;
+    for (uint16_t depth = 0; depth < 256; ++depth) {
+      if (dynamic_class.second->isObjectClass()) {
         throw Exceptions::SecurityException;
       }
-      public_method_offset = remap_embedded_virtual_method_token(
-          *imported_package, external_ref.class_token, embedded_method_token);
+      const jc_cap_class_ref super_ref = dynamic_class.second->super_class_ref;
+      cp_handler.setPackage(dynamic_class.first);
+      const auto superclass = cp_handler.classref2class(super_ref);
+      if (!FlashMemory_Handler::isDynamicPackageID(
+              superclass.first.getPackageID())) {
+        if (!super_ref.isExternalClassRef()) {
+          throw Exceptions::SecurityException;
+        }
+        const auto &external_ref = super_ref.external_classref;
+        const auto *imported_package = Import_Handler(dynamic_class.first)
+            .getPackageAID(external_ref.package_token & 0x7F);
+        if (imported_package == nullptr) {
+          throw Exceptions::SecurityException;
+        }
+        dynamic_method_token = remap_embedded_virtual_method_token(
+            *imported_package, external_ref.class_token,
+            embedded_method_token);
+        found_rom_superclass = true;
+        break;
+      }
+      dynamic_class = superclass;
     }
+    if (!found_rom_superclass) {
+      throw Exceptions::SecurityException;
+    }
+    public_method_offset = dynamic_method_token;
   }
 
-  // Preserve the established CAP-caller translation. For the one ROM-origin
-  // callback above, use the embedded token again after leaving the dynamic
-  // class table.
+  // Preserve the established CAP-caller translation. For the ROM-origin
+  // callback above, keep the converted token while lookup stays in uploaded
+  // classes and use the embedded token once it reaches ROM.
   const auto resolve_superclass = [&]() {
     const jc_cap_class_ref super_ref = token.second->super_class_ref;
-    if (super_ref.isExternalClassRef() &&
+    if (!reverse_embedded_token_for_dynamic_class &&
+        super_ref.isExternalClassRef() &&
         FlashMemory_Handler::isDynamicPackageID(token.first.getPackageID())) {
-      if (reverse_embedded_token_for_dynamic_class) {
-        public_method_offset = embedded_method_token;
-      } else {
-        const auto &external_ref = super_ref.external_classref;
-        const auto *imported_package =
-            Import_Handler(token.first).getPackageAID(
-                external_ref.package_token & 0x7F);
-        public_method_offset = remap_imported_virtual_method_token(
-            *imported_package, external_ref.class_token,
-            public_method_offset);
-      }
+      const auto &external_ref = super_ref.external_classref;
+      const auto *imported_package =
+          Import_Handler(token.first).getPackageAID(
+              external_ref.package_token & 0x7F);
+      public_method_offset = remap_imported_virtual_method_token(
+          *imported_package, external_ref.class_token,
+          public_method_offset);
     }
     cp_handler.setPackage(token.first);
     token = cp_handler.classref2class(super_ref);
+    if (reverse_embedded_token_for_dynamic_class) {
+      public_method_offset =
+          FlashMemory_Handler::isDynamicPackageID(token.first.getPackageID())
+              ? dynamic_method_token
+              : embedded_method_token;
+    }
   };
 
   for (uint16_t depth = 0; depth < 256; ++depth) {

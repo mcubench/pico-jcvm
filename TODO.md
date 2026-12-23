@@ -568,6 +568,8 @@ Agent review done (`20261213-2920-ctx01-review-agent`, fresh same-model agent, n
       applet extends an uploaded library class that extends `OwnerPIN`
       (embedded-token mapping at the library boundary). Recheck against the
       INV-03 native OwnerPIN re-entry and add a red regression before any fix.
+      *Fixed with R042-1-1, awaiting the reviewer
+      (`20261223-1930-r042-library-ownerpin`).*
 
 ### GP-01
 
@@ -1624,6 +1626,10 @@ the reviewer.
 [Independent report](docs/reviews/review_v042_inv03_cap11_2f00_20261223.md)
 
 - [ ] R042-1-1 medium, release blocker. Verify and preserve OwnerPIN overrides across a library import (DR-20261222-L1).
+  *Fixed, awaiting the reviewer (`20261223-1930-r042-library-ownerpin`):
+  ROM-origin callbacks keep the uploaded classes' token through every
+  uploaded class. `tools/test-library-ownerpin-vpcd` red 3 of 6 before,
+  6/0 after.*
 - [ ] R042-1-2 medium, release blocker. Establish fail-closed behavior after bootstrap failure.
 - [ ] R042-1-3 low. Document 6982 versus 6A88 for placeholder imports.
 - [ ] R042-1-4 low. Measure native stack margin during recursive callbacks.

@@ -53088,3 +53088,28 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Result: Progress record agrees with the report.
 - Decision: No review status change.
 - Artifacts/logs: none.
+
+## 2026-12-23 Fix OwnerPIN overrides across a library import (R042-1-1) (60 min)
+
+- Step-Id: `20261223-1930-r042-library-ownerpin`
+- Task: user request: fix the v0.4.2 review blocker R042-1-1 (DR-20261222-L1) from `docs/reviews/review_v042_inv03_cap11_2f00_20261223.md`.
+- Model: `claude-opus-5-5`
+- Requirement: R042-1-1 / DR-20261222-L1 (INV-03/07/19, BCV-23).
+- Cause: `Class_Handler::doGetPublicMethodOffset` serves ROM-origin callbacks, such as native OwnerPIN calling `getValidatedFlag`/`setValidatedFlag`, with the embedded token converted to the uploaded classes' token namespace. It converted through the receiver class's import only when that import was the ROM package. It then restored the embedded token at the first package boundary, even when the boundary led into another uploaded package. So for an applet subclass of an uploaded library `OwnerPIN` subclass, lookup used the wrong token: it skipped the library's overrides or reached a different method.
+- Change: `choupi/src/jc_handlers/jc_class.cpp`:
+  - finds the last uploaded class in the receiver's chain (the one whose superclass is in ROM) and converts the token through that class's import;
+  - keeps that token for every uploaded class and uses the embedded token only once lookup reaches ROM;
+  - throws `SecurityException` if the chain has no ROM superclass or the import is missing.
+  The CAP-caller translation is unchanged.
+- Regression (written first): `tests/fixtures/local/library_ownerpin_fixture`, `tools/build-library-ownerpin-fixture`, `tools/test-library-ownerpin-vpcd`.
+  - **Fixture:** library CAP `libpin` (`A0000001510008 01`) with `LibPolicyPIN` (validated only when also armed; throw modes) and `LibPlainPIN`. Applet CAP `libapp` with `AppPIN extends LibPolicyPIN` and `AppOverridePIN extends LibPlainPIN`.
+  - **Before the fix:** 3/6 passed. With an applet subclass, `check(good)` returned false and `setValidatedFlag` was never called; the applet override below a plain library class was not used; override exceptions were lost.
+  - **After the fix:** 6/0.
+  - Added to `tools/test-inv03-regression` (with `test-deep-hierarchy-vpcd`) and to the `vpcd_security` tier.
+- Validation:
+  - `tools/test-inv03-regression`: all suites pass, including unit, transaction probe 198/0, deep hierarchy 8/0, RMI and GP suites (`build/inv03-regression-l1.log`).
+  - Security unit tier 52/0.
+  - ARM `max_crypto` warning-free, `ROM_NATIVE_CHECK:PASS errors=0`, ROM mask unchanged (`9a35de43…f0c7`).
+  - Hardware: covered by the F42D run recorded in `20261223-1945-r042-bootstrap-fail-closed`, whose image contains this fix. There is no physical two-package OwnerPIN test.
+  - No persistence change.
+  - Fix status is left to the reviewer.

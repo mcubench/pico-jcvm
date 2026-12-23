@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# DR-20261222-L1 / R042-1-1: a library CAP with OwnerPIN subclasses and an
+# applet CAP that subclasses them. Output under build/library-ownerpin-fixture.
+set -euo pipefail
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+source_root="${repo_root}/tests/fixtures/local/library_ownerpin_fixture"
+build_dir="${repo_root}/build/library-ownerpin-fixture"
+kit="$("${repo_root}/tools/fixture-path" toolchain.jc305)"
+java8_home="${JAVA8_HOME:-${repo_root}/.local-toolchain/java8}"
+[[ -x "${java8_home}/bin/javac" ]] || { echo "ERROR: Java 8 compiler not found" >&2; exit 1; }
+rm -rf "${build_dir}"
+mkdir -p "${build_dir}/lib-classes" "${build_dir}/lib-cap" \
+  "${build_dir}/app-classes" "${build_dir}/app-cap"
+javac=("${repo_root}/tools/env" "${java8_home}/bin/javac" -source 1.7
+  -target 1.7 -Xlint:-options)
+converter=(env "JAVA_HOME=${java8_home}" "PATH=${java8_home}/bin:${PATH}"
+  "${repo_root}/tools/env" java "-Duser.home=${build_dir}" "-Djc.home=${kit}"
+  -cp "${kit}/lib/tools.jar" com.sun.javacard.converter.Main -nobanner -i)
+
+"${javac[@]}" -classpath "${kit}/lib/api_classic.jar" \
+  -d "${build_dir}/lib-classes" "${source_root}/libpin"/*.java
+"${converter[@]}" -exportpath "${kit}/api_export_files" \
+  -classdir "${build_dir}/lib-classes" -d "${build_dir}/lib-cap" \
+  -out CAP EXP libpin 0xA0:0x00:0x00:0x01:0x51:0x00:0x08:0x01 1.0 \
+  > "${build_dir}/convert-lib.log" 2>&1 ||
+  { cat "${build_dir}/convert-lib.log" >&2; exit 1; }
+
+"${javac[@]}" -classpath "${kit}/lib/api_classic.jar:${build_dir}/lib-classes" \
+  -d "${build_dir}/app-classes" "${source_root}/libapp"/*.java
+"${converter[@]}" -exportpath "${kit}/api_export_files:${build_dir}/lib-cap" \
+  -classdir "${build_dir}/app-classes" -d "${build_dir}/app-cap" -out CAP \
+  -applet 0xA0:0x00:0x00:0x01:0x51:0x00:0x08:0x02:0x01 libapp.LibPinApplet \
+  libapp 0xA0:0x00:0x00:0x01:0x51:0x00:0x08:0x02 1.0 \
+  > "${build_dir}/convert-app.log" 2>&1 ||
+  { cat "${build_dir}/convert-app.log" >&2; exit 1; }
+
+for cap in "${build_dir}/lib-cap/libpin/javacard/libpin.cap" \
+           "${build_dir}/app-cap/libapp/javacard/libapp.cap"; do
+  [[ -f "${cap}" ]] || { echo "ERROR: CAP fixture missing: ${cap}" >&2; exit 1; }
+done
+echo "LIBRARY_OWNERPIN_FIXTURE:PASS ${build_dir}"

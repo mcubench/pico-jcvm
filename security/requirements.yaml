@@ -553,6 +553,7 @@ requirements:
   status: partial
   evidence:
   - 'Independent review 2026-12-23, docs/reviews/review_v042_inv03_cap11_2f00_20261223.md. R042-1-1. Durable charge passed cases 102 through 104. Library override remains open.'
+  - 'Agent fix 2026-12-23 (20261223-1930-r042-library-ownerpin, not a status change): R042-1-1 / DR-20261222-L1. Class_Handler::doGetPublicMethodOffset restored the embedded token at the first package boundary, so a ROM-origin callback (native OwnerPIN re-entry) on an applet subclass of an uploaded library OwnerPIN subclass skipped the library table. It now converts the token through the import of the last uploaded class (the one whose superclass is in ROM), keeps it for every uploaded class and restores the embedded token only in ROM. Regression tools/test-library-ownerpin-vpcd (library CAP libpin + applet CAP libapp): red before 3/3 (applet subclass check(good) false, sets 0; applet override below a plain library class not used; override exceptions lost), green after 6/0. tools/test-inv03-regression all suites pass; physical evidence pending.'
   - 'Integration source review: src/scp03.cpp, Scp03Session::externalAuthenticate. The first counter write
     can fail without blocking authentication, and the post-saturation attempt is uncharged.'
   - 'SCP03 part, fix pending independent review (step 20261129-2215-gp03-charge-every-attempt): every
@@ -2842,7 +2843,6 @@ requirements:
   applicability_reviewed: true
   rationale: 'User review 2026-11-28: applicable.'
   status: not-assessed
-  evidence: []
   evidence:
   - 'Independent review 2026-12-23, docs/reviews/review_v042_inv03_cap11_2f00_20261223.md. R042-1-1. A library subclass may bypass a flag override when native OwnerPIN reenters Java.'
   owner: ''
