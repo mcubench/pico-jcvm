@@ -25,6 +25,7 @@ See [session continuity](SESSION_CONTINUITY.md) for runner locking and entry for
   (`20261222-0950-cand-07e7`). Windows run WIN-V041-CAND-20261222 by the user.
 
 ## Open work
+- v0.4.2 independent review (20261223-1354-v042-independent-review) requests changes for library override resolution and failed bootstrap. See TODO V042-REVIEW-20261223.
 - v0.4.1 review fixes committed (`20261220-2250-v041-*`); fix status for reviewer/user (TODO SEC-V041-REVIEW).
 - GP DAP with SSDs (`docs/plan_dap_20261219.md`, steps `20261219-2253`/`-2307`): RSA-1024
   DAP passed on F42D and the emulator (`tools/test-gppro-dap-vpcd`). RSA-2048, ECC,

@@ -53064,3 +53064,15 @@ Validation note for this step: the byte-identical upstream CSV retains original 
   - **Known limits:** layout-dependent timing per decision 6, plus the carried-over limits and the `Signature.OneShot` interface-call limit.
   - **Compatibility and validation:** `<TBD>` for every candidate value, the required Windows support mode and power-removal runs (decisions 3 and 4), and the development evidence labelled as such.
 - Validation: on a scratch clone of `v0.4.1` (submodules not initialized, placeholder files in their paths), the "Upgrading a checkout" commands except the final network `submodule update` cleared the three paths and pulled `main` (`3f839fd2`) as a fast-forward. Documentation only; nothing pushed.
+
+## 2026-12-23 Independent v0.4.2 INV-03, CAP-11 and 2F00 review
+
+- Step-Id: `20261223-1354-v042-independent-review`
+- Task: `V042-REVIEW-20261223`, `INV03-NATIVE-ONLY`, `DR-20261222-M1`
+- When: '2026-12-23 13:30' - '2026-12-23 13:54'
+- Model: `gpt-6-sol`
+- Change: Reviewed native migration, ROM Descriptor generator and GET DATA 2F00. Recorded seven findings in docs/reviews/review_v042_inv03_cap11_2f00_20261223.md. Accepted DR-M1, kept INV03-NATIVE-ONLY open, and recorded a hardware stack measurement request. No firmware, tests or tools changed.
+- Validation: ARM max_crypto ROM_NATIVE_CHECK errors=0, 517 native trampolines, 339 abstract, zero Java bodies. First build passed with converter and make warnings. Repeat build had no warnings. ROM negative suite 20/20. GPSystem 14/14. PIN and transaction focused probes 10/10 after including case 102 setup. GET DATA regression 30/30 on main and 27/30 after reverting implementation in a scratch worktree. Independent ROM walk checked 22 packages and 93 fields. A forged field type offset escaped rom_method_check. Security requirements check 0 errors and dashboard generated.
+- Result: INV-03 requests changes for a library OwnerPIN override bypass and failure to stop serving after unsuccessful bootstrap. CAP-11 accepted with gate finding. GET DATA 2F00 accepted. Scratch worktree removed. Tests used offline emulator sockets only.
+- Decision: Block v0.4.2 pending R042-1-1 and R042-1-2. Keep CAP-11 and SEC_INV_003 partial. No other security status changed.
+- Artifacts/logs: `build/r042-arm.log`, `build/r042-arm2.log`, `build/r042-neg.log`, `build/r042-gp.log`, `build/r042-pin2.log`, `build/r042-before.log`, `build/r042-after.log`, report above.

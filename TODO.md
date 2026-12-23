@@ -292,7 +292,7 @@ reconnect repeat passed on `683cb68b`).
 
 - [Completed native dispatch changes and validation limits](.agent/archive/2026-12-16-task-dispositions.md#profile-01-cipher-and-util).
 
-- [ ] Finish native API migration (INV03-NATIVE-ONLY). Plan:
+- [ ] Finish native API migration (INV03-NATIVE-ONLY). Independent review requests changes pending R042-1-1 and R042-1-2. Plan:
   [plan_onlynative_inv03_20261220.md](docs/plan_onlynative_inv03_20261220.md).
   The 2026-12-20 normal ARM inventory (baseline and max_crypto, ROM
   `a5c12af7…55e1`) has 449 native and 217 concrete Java signatures.
@@ -553,7 +553,7 @@ Agent review done (`20261213-2920-ctx01-review-agent`, fresh same-model agent, n
       `20261223-1230-overlay-fs-program-ff`).
     - Retained allocation after INS 07 (see the persistent-boolean entry below).
   - Daily review 2026-12-22 (`docs/reviews/daily/2026-12-22.md`):
-    - [ ] **DR-20261222-M1** (medium; INV-08/09/11): a GET DATA `2F00` list of
+    - [x] **DR-20261222-M1** (medium; INV-08/09/11): a GET DATA `2F00` list of
       1,008–1,022 bytes answered `6F00` under R-MAC/R-ENC, because the
       protected stream did not fit the 1,024-byte response buffer, the SCP03
       CMAC input or the 61xx chain. Fixed (`20261223-1500-dr-m1-2f00-rmac`):
@@ -563,8 +563,7 @@ Agent review done (`20261213-2920-ctx01-review-agent`, fresh same-model agent, n
       same limits. Regression in `tools/test-gp-v041-review-vpcd` (1,021-byte
       list, R-MAC and R-ENC, Le 00 and 01): red 3 of 4 before, 30/0 after.
       F42D normal image: cycle PASS, `test-gppro-physical` 69/0. Not run on
-      hardware with a 1,021-byte list (51 installs). Awaiting independent
-      review; fix status is the reviewer's.
+      hardware with a 1,021-byte list (51 installs). Accepted in V042-REVIEW-20261223 after independent revert and replay.
     - [ ] **DR-20261222-L1** (low): OwnerPIN overrides may be bypassed when an
       applet extends an uploaded library class that extends `OwnerPIN`
       (embedded-token mapping at the library boundary). Recheck against the
@@ -1619,3 +1618,14 @@ the reviewer.
 
 - [x] Windows GP passed 69/69 on 4CDA5BC1B136E46A (`20261220-1837-windows-gp`).
 - [ ] GP-CLR-20261220 remains blocked by GP-02. Preserve C-MAC enforcement.
+
+## V042-REVIEW-20261223
+
+[Independent report](docs/reviews/review_v042_inv03_cap11_2f00_20261223.md)
+
+- [ ] R042-1-1 medium, release blocker. Verify and preserve OwnerPIN overrides across a library import (DR-20261222-L1).
+- [ ] R042-1-2 medium, release blocker. Establish fail-closed behavior after bootstrap failure.
+- [ ] R042-1-3 low. Document 6982 versus 6A88 for placeholder imports.
+- [ ] R042-1-4 low. Measure native stack margin during recursive callbacks.
+- [ ] R042-1-5 low. Verify receiver assignability in PIN and service natives (G20).
+- [ ] R042-2-1 medium. Check field type offsets and pool semantics independently in the ROM gate.

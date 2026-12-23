@@ -443,3 +443,10 @@ The `run-all.ps1` JCAlgTest campaign is not required (user decision
 reader name and chip ID. Not yet run on Linux with this exact UF2.
 
 Result (2026-12-22, user run, chip `4CDA5BC1B136E46A`): items 1 and 2 passed (GP 69/0, ext-apdu 7/0, fndsa 471/0, ssd-dap 30/0); a campaign of delete, pqc, pqcperf, jcmathlib, symmetric and reconnect also passed; the final `all` run is ignored (token not removed, user decision). Details in progress.md `20261222-2010-win-results-47192cc2`.
+
+## R042-1-4 — M33 callback stack margin
+
+Pending hardware authorization. Measure minimum remaining native stack on
+max_crypto during bounded recursive OwnerPIN and service overrides. Record
+image identity, depth and controlled Java exception versus reset or fault.
+Do not perform power removal. See V042-REVIEW-20261223.

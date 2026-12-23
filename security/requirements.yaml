@@ -124,6 +124,7 @@ requirements:
   rationale: 'User review 2026-11-28: applicable.'
   status: partial
   evidence:
+  - 'Independent review 2026-12-23, docs/reviews/review_v042_inv03_cap11_2f00_20261223.md. ARM max_crypto has 517 trampolines, 339 abstract methods and zero Java bodies. R042-2-1 limits gate evidence.'
   - 'Independent review 2026-11-30 (reviewer A): Uploaded impdep1/impdep2 bodies rejected at LOAD (tools/test-cap-malformed-vpcd,
     artifacts/logs/rmi-subclass-test-cap-malformed-vpcd.log CAP_LOAD_VALIDATION:PASS impdep1_control_flow_rejected_before_store);
     ROM native index bitmap (tools/test-native-index 4/4, commit 61b7e3bb). Missing: no MPU/XN on the
@@ -377,6 +378,7 @@ requirements:
   rationale: 'User review 2026-11-28: applicable.'
   status: partial
   evidence:
+  - 'Independent review 2026-12-23, docs/reviews/review_v042_inv03_cap11_2f00_20261223.md. R042-1-2. Firmware polls CCID after unsuccessful bootstrap. Command refusal remains unverified.'
   - 'Independent review 2026-11-30 (reviewer A): G9 catch-all fails closed (probe case 157, ''uncaught
     VM-raised exceptions return 6F00 and the card stays usable'' in delpol3 log); FS restore fails closed
     (rp2350_fs_overlay_test filesystem_restore_fails_closed_*). Missing: C7 quarantine/loss of GPKEYS
@@ -550,6 +552,7 @@ requirements:
   rationale: 'User review 2026-11-28: applicable.'
   status: partial
   evidence:
+  - 'Independent review 2026-12-23, docs/reviews/review_v042_inv03_cap11_2f00_20261223.md. R042-1-1. Durable charge passed cases 102 through 104. Library override remains open.'
   - 'Integration source review: src/scp03.cpp, Scp03Session::externalAuthenticate. The first counter write
     can fail without blocking authentication, and the post-saturation attempt is uncharged.'
   - 'SCP03 part, fix pending independent review (step 20261129-2215-gp03-charge-every-attempt): every
@@ -1604,6 +1607,7 @@ requirements:
   rationale: 'User review 2026-11-28: applicable.'
   status: partial
   evidence:
+  - 'Independent review 2026-12-23, docs/reviews/review_v042_inv03_cap11_2f00_20261223.md. R042-2-1. All 93 ROM fields passed offset inspection. The ROM gate accepted a forged field type offset. Negative suite passed 20 of 20.'
   - 'Independent review 2026-11-30 (reviewer B): Type descriptor grammar and offsets validated (tools/test-cap-parser
     type_descriptor_* cases); class components validated per CAP version; LOAD rejects internal StaticMethodref
     targets listed under interface/external-class records (20261130-1400-g8-load-hardening). Missing:
@@ -1669,6 +1673,7 @@ requirements:
   rationale: 'User review 2026-11-28: applicable.'
   status: partial
   evidence:
+  - 'Independent review 2026-12-23, docs/reviews/review_v042_inv03_cap11_2f00_20261223.md. R042-2-1. A forged ROM field type offset escaped rom_method_check. Candidate field offsets were valid.'
   - 'Independent review 2026-11-30 (reviewer B): CP tags, import tokens, package-private tokens (G10)
     and internal offsets validated at LOAD: tools/test-cap-constant-pool-validation 66/66 (re-run by reviewer
     2026-11-30 at HEAD bef9029b), tools/test-cap-package-method-ref-vpcd. Missing: referenced-type compatibility
@@ -1775,6 +1780,7 @@ requirements:
   rationale: 'User review 2026-11-28: applicable.'
   status: partial
   evidence:
+  - 'Independent review 2026-12-23, docs/reviews/review_v042_inv03_cap11_2f00_20261223.md. R042-1-3. Resident placeholder import yields 6982 while a missing standard extension import yields 6A88.'
   - 'Independent review 2026-11-30 (reviewer B): Import tokens, export offsets and external class tokens
     validated (cap_constant_pool_validation.hpp valid_import_tokens/valid_export_offsets; cap_load.cpp
     validate_cap_imports): tools/test-cap-constant-pool-validation incl. ''unresolved external export
@@ -2031,6 +2037,7 @@ requirements:
   rationale: 'User review 2026-11-28: applicable.'
   status: partial
   evidence:
+  - 'Independent review 2026-12-23, docs/reviews/review_v042_inv03_cap11_2f00_20261223.md. R042-1-3. Placeholder import status differs by matching AID. INSTALL is refused in either case.'
   - 'Independent review 2026-11-30 (reviewer B): Imported tokens are validated against the export information
     of the package installed on the card (cap_constant_pool_validation validate_external_class_tokens,
     src/cap_load.cpp:905-1040) and version compatibility in jc_import.cpp:255. Missing: negative test
@@ -2836,6 +2843,8 @@ requirements:
   rationale: 'User review 2026-11-28: applicable.'
   status: not-assessed
   evidence: []
+  evidence:
+  - 'Independent review 2026-12-23, docs/reviews/review_v042_inv03_cap11_2f00_20261223.md. R042-1-1. A library subclass may bypass a flag override when native OwnerPIN reenters Java.'
   owner: ''
 - id: BCV-24
   kind: requirement
@@ -3091,6 +3100,7 @@ requirements:
   rationale: 'User review 2026-11-28: applicable.'
   status: not-assessed
   evidence:
+  - 'Independent review 2026-12-23, docs/reviews/review_v042_inv03_cap11_2f00_20261223.md. R042-1-4. Shared Java frame ceiling is 64. Native stack margin remains unmeasured.'
   - Agent evidence 20261211-2218-rev6-tracker-evidence (status unchanged). tools/test-stack-frame-guards
     exercises the aggregate saved-return quota in one VM stack. tools/test-rmi-registry checks the 64-frame
     limit and caller unwind. Total native stack depth across multiple contexts is a separate open limit.
@@ -4587,6 +4597,7 @@ requirements:
   rationale: 'User review 2026-11-28: applicable.'
   status: partial
   evidence:
+  - 'Independent review 2026-12-23, docs/reviews/review_v042_inv03_cap11_2f00_20261223.md. R042-1-1. Durable retry charge passed focused tests. Library override can still be bypassed.'
   - 'Independent review 2026-11-30 (reviewer A): PIN counter outside transactions and surviving restart
     (probe 103-105), SCP03 persistent counter (GP-03 pass). Missing: tear rollback test; C6 snapshot rollback
     residual.'
@@ -4642,6 +4653,7 @@ requirements:
   rationale: 'User review 2026-11-28: applicable.'
   status: pass
   evidence:
+  - 'Independent review 2026-12-23, docs/reviews/review_v042_inv03_cap11_2f00_20261223.md. R042-1-1. Cases 102 through 104 and 209 passed. Library boundary override remains untested.'
   - 'Independent review 2026-11-30 (reviewer A): OwnerPIN check (wrong and correct) and resetAndUnblock
     inside an aborted transaction keep counter/validated state; OwnerPINx decrementTriesRemaining stays
     out of transactions (JCTransactionProbe.java:1468-1525, cases 103/104 ''OwnerPIN try counter and validated
@@ -4741,6 +4753,7 @@ requirements:
   rationale: 'User review 2026-11-28: applicable.'
   status: partial
   evidence:
+  - 'Independent review 2026-12-23, docs/reviews/review_v042_inv03_cap11_2f00_20261223.md. R042-1-5. Local PIN and service receiver checks rely on upstream class validation.'
   - 'Independent review 2026-11-30 (reviewer B): Stack::pop_Reference firewall (choupi/src/stack.cpp:407-421);
     all 106 array parameters element-type checked after heap.getArray (inventory follow-up); key class
     checks (G1, tools/test-key-confusion-vpcd). Missing: OwnerPIN and SecureRandomData receivers not class-checked
@@ -4756,6 +4769,7 @@ requirements:
   rationale: 'User review 2026-11-28: applicable.'
   status: partial
   evidence:
+  - 'Independent review 2026-12-23, docs/reviews/review_v042_inv03_cap11_2f00_20261223.md. R042-1-5. PIN and service receiver assignability lacks an independent test.'
   - 'G1 fixed (key class check in Signature, ECDSA and KeyAgreement natives): tools/test-key-confusion-vpcd
     PASS 12 cases + 3 controls; tools/test-key-confusion-physical PASS on F42DD9D07D6D2B07, normal max_crypto
     UF2 sha256 153c3aa743279293981b727f6ae290420aa9c79ede3aa613354a6c2d81bfc9e1'
