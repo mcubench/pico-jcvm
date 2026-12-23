@@ -106,7 +106,13 @@ Working directory: /home/agentdev/projects/pico2-jcvm
 5. **Redistribution of the imported API sources.** DECIDED (user, 2026-12-23):
    review the terms before `main` is pushed. An agent lists every imported file
    with an Oracle notice and what it is (API stubs, SDK code, kits); the user
-   decides on publishing. Nothing is pushed until then.
+   decides on publishing. Nothing is pushed until then. Inventory:
+   [docs/reviews/oracle_notice_inventory_20261223.md](docs/reviews/oracle_notice_inventory_20261223.md).
+   DECIDED (user, 2026-12-23, after the inventory): `javacard-api` goes back to
+   a submodule (INV-03 API edits live in a fork); `rommask` and `os` stay
+   in-tree. The imported API history must leave `main` before any push, which
+   is a history rewrite: the method (filter or new history), the fork location
+   and the rewrite itself each need the user's explicit go-ahead.
 6. **Performance.** DECIDED (user, 2026-12-23): accept the layout-dependent
    symm timing (111–128 s, about ±8%) and state it in the notes. SRAM placement
    of hot VM code stays a TODO item for a later release.

@@ -52973,3 +52973,11 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Change: new `docs/reviews/oracle_notice_inventory_20261223.md`. Facts only, no legal conclusion; four options for the user. Correction applied after checking: 87 (not 90) javacard-api files carry the "Copyright (C) 2020, Oracle and/or its affiliates" header (`git ls-files … | xargs grep -l`; per-directory 1+12+2+61+11), so groups A+B are about 106 files.
 - Key facts: at `v0.4.1` the three components were gitlinks only, so the 87 Oracle-header API files, 19 SDK-derived API files without headers, the API README/LICENSE/build.xml and the imported API history are new in this tree. Already in `v0.4.1`: `tools/java-support/OwnerPINx*.java` (3 Oracle headers) and Sun kit `apduio.jar`/`jctasks.jar` (two copies each) under `tests/fixtures/external/`. rommask and os carry ANSSI MIT headers only.
 - Result: awaiting the user's redistribution decision; nothing pushed.
+
+## 2026-12-23 v0.4.2 decision 5: javacard-api back to a submodule (5 min)
+
+- Step-Id: `20261223-1545-v042-api-submodule-decision`
+- Task: record the user's redistribution decision after the Oracle notice inventory.
+- Model: `claude-opus-5-5`
+- Decision (user, 2026-12-23): `choupi/javacard-sdk/javacard-api` returns to a submodule; `rommask` and `os` stay imported. Not started: it needs a fork for the INV-03 API changes and a rewrite of `main` history since `v0.4.1` (the API import `6db3779d`); method, fork location and the rewrite need explicit user authorization.
+- Change: `TODO_v0.4.2_finalization.md` decision 5. Documentation only.
