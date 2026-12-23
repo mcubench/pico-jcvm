@@ -52920,3 +52920,12 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Model: `claude-opus-5-5`
 - Change: main's commits are documentation only (`RELEASE_NOTES_v0.4.1.md`, `TODO_v0.4.1_finalization.md`, `TODO.md`, `README.md`, `.agent/EXT_REQUESTS.md`, `progress.md`). The only conflict was the appended progress records; both sides kept and ordered by Step-Id time.
 - Validation: no source, tool or fixture changed, so the F42D/emulator evidence of `20261222-1130-merge-main-validation` still applies; nothing re-run. `tools/check-step-metadata` run before commit.
+
+## 2026-12-23 Host NOR model accepts programming 0xff (15 min)
+
+- Step-Id: `20261223-1230-overlay-fs-program-ff`
+- Task: bring the uncommitted host-overlay fix from the main checkout (another session's change, user request) into `migration/monorepo`.
+- Model: `claude-opus-5-5`
+- Change: `src/pc_rp2350_overlay_fs.cpp` `flash_range_program` no longer aborts when a programmed byte is 0xff. Programming 0xff leaves NOR flash unchanged, and the snapshot header is written twice (SEC-FS-FIRST-SNAPSHOT, `2dbba4d7`); any other 0->1 still aborts. Host emulator only; no firmware source changed.
+- Validation: `tools/test-install-failure-inventory-vpcd` 2/0 (`params=6b`, `6c`), was failing in `20261222-1130-merge-main-validation`. Log `artifacts/logs/overlay-0xff-20261223/` (local). The emulator build's warnings are the existing Rust and Java Card converter messages, none in the changed file. Other VPCD runners not rerun: the change only removes an abort for a no-op program.
+- Note: the main checkout still holds the same change uncommitted.

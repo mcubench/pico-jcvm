@@ -168,7 +168,10 @@ void flash_range_program(uint32_t offset, const uint8_t *data, size_t count) {
     std::abort();
   }
   for (size_t index = 0; index < count; ++index) {
-    if ((fake_flash[offset + index] & data[index]) != data[index]) {
+    // Programming 0xff is a no-op on NOR flash (the snapshot header is written
+    // twice, SEC-FS-FIRST-SNAPSHOT); any other 0->1 is a bug.
+    if (data[index] != 0xff &&
+        (fake_flash[offset + index] & data[index]) != data[index]) {
       std::abort();
     }
     fake_flash[offset + index] &= data[index];
