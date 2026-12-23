@@ -97,7 +97,7 @@ directly.
 - **Internal-error counter.** The rise from 14 to 18 (`6999`) seen in the
   v0.4.1 Windows `all` run is unexplained. It did not recur in the candidate's
   Windows runs (the counter stayed at its boot value of 14 throughout), but
-  the 5–8 h `all` run was not repeated. Diagnosis is deferred after v0.4.2.
+  the 5–8 h `all` run was only run in part (34 min, interrupted on purpose). Diagnosis is deferred after v0.4.2.
 
 ## Compatibility and validation
 
@@ -128,7 +128,13 @@ directly.
     measurements, then uninstall in 3.9 s, ISD only), with no error rows;
   - `jcmathlib` PASS; three cold reconnects 216–238 ms from USB arrival to
     ISD SELECT.
-  The 5–8 h `all` run was not required and was not run.
+  The 5–8 h `all` run was not required. A deliberately interrupted `all` run
+  (34 min, 334 of about 1,930 methods, through RSA 896) had no faults or
+  resets and matched the v0.4.1 run's outcomes except RSA `ALG_RSA_NOPAD`
+  public-key `doFinal`, whose `ILLEGAL_USE` moves between key lengths from run
+  to run because JCAlgTest's random input can exceed the modulus. Median
+  per-operation time was 6.7% above the v0.4.1 run (within the accepted
+  layout-dependent variation).
 - **INV-03 checks on hardware.** JCSystem transaction probe (including the
   OwnerPIN subclass case), exception fields, RMI arrays, static offsets,
   Descriptor class references, PQC vectors and symmetric crypto: all pass on

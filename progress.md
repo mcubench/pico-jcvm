@@ -53226,3 +53226,23 @@ Validation note for this step: the byte-identical upstream CSV retains original 
   - the 7 other profiles for `ROM_NATIVE_CHECK`;
   - the independent review line.
 - Artifacts/logs (local, git-ignored): the eight result zips in `build/external-test/pico-jcvm-max_crypto-arm-pico2-d39da9d8_20261223/results/`.
+
+## 2026-12-23 v0.4.2 Windows partial all run on d39da9d8
+
+- Step-Id: `20261223-2045-v042-windows-all-partial`
+- Task: EXT_REQUESTS `WIN-V042-CAND-20261223` (extra; the `all` run is not required, user decision 4)
+- When: '2026-12-23 20:42' - '2026-12-23 20:50'
+- Model: `Claude Opus 5.5`
+- Change: Records only (release notes, EXT_REQUESTS).
+- Validation: read `results/all_20261223_200553.zip`, the user's run, interrupted on purpose. Chip `4CDA5BC1B136E46A`, candidate empty card.
+  - Ran 20:06:32–20:40:48 (34 min). The interrupt came during "Free unused card objects", after the last APDU had answered 9000. There is no `run-identity.txt` or `health-after.txt` because of the interrupt.
+  - Health before: boot count 1, `chip_reset=0x00010000`, `sw_error=14`. `client-errors.txt` and `serial-capture-errors.txt` are empty, and the serial log has no `FAULT` or `TEST:FAIL` lines.
+  - Coverage: 334 methods of the jc305 `ALG_PERFORMANCE_STATIC` run (204 measured, the rest exceptions or unsupported), through `TYPE_RSA_PUBLIC LENGTH_RSA_896`. The v0.4.1 run `all_20261222_193323` (same chip, `47192cc2`) had 1,933.
+  - Outcome comparison against `all_20261222_193323`, per method present in both: 3 differences, all RSA `ALG_RSA_NOPAD` public-key `Cipher_doFinal()`.
+    - Now: `ILLEGAL_USE` at 512 and 736, and passing at 768.
+    - v0.4.1: the reverse, `ILLEGAL_USE` at 768 and 896, and also at CRT-public 1984/2048.
+    - Raw RSA with random input greater than or equal to the modulus must throw `ILLEGAL_USE`, so the varying lengths reflect the random input, not a regression.
+    - The remaining exceptions match v0.4.1 and are expected: AES-512 `ILLEGAL_VALUE`, RSA-512 OAEP private `ILLEGAL_VALUE`, and `NO_SUCH_ALGORITHM` rows.
+  - Timing over 203 common measured methods: median `avg op` ratio 1.067 (min 0.68, max 1.94). The largest ratios are sub-millisecond `MessageDigest_update()` (SHA-512, SHA3), about 0.6→1.2 ms, where a constant per-call cost dominates. The median is within the accepted layout-dependent variation (finalization decision 6).
+- Result: no defect found in the covered part. This adds nothing to the required gates; power removal is still outstanding.
+- Artifacts/logs (local, git-ignored): `build/external-test/pico-jcvm-max_crypto-arm-pico2-d39da9d8_20261223/results/all_20261223_200553.zip`.
