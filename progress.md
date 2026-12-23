@@ -52929,3 +52929,13 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Change: `src/pc_rp2350_overlay_fs.cpp` `flash_range_program` no longer aborts when a programmed byte is 0xff. Programming 0xff leaves NOR flash unchanged, and the snapshot header is written twice (SEC-FS-FIRST-SNAPSHOT, `2dbba4d7`); any other 0->1 still aborts. Host emulator only; no firmware source changed.
 - Validation: `tools/test-install-failure-inventory-vpcd` 2/0 (`params=6b`, `6c`), was failing in `20261222-1130-merge-main-validation`. Log `artifacts/logs/overlay-0xff-20261223/` (local). The emulator build's warnings are the existing Rust and Java Card converter messages, none in the changed file. Other VPCD runners not rerun: the change only removes an abort for a no-op program.
 - Note: the main checkout still holds the same change uncommitted.
+
+## 2026-12-23 Main switched to the monorepo; v0.4.2 finalization plan (45 min)
+
+- Step-Id: `20261223-1330-v042-plan`
+- Task: fast-forward `main` to `migration/monorepo` (user request) and write the v0.4.2 finalization prompt like the v0.4.1 one.
+- Model: `claude-opus-5-5`
+- Main switch: `main` fast-forwarded `036a7ef9` → `6f3702ba` in the main checkout (user confirmed no other session was working). The three old submodule checkouts (main's patch-script output, nested `.git` directories and build output) were moved to `build/pre-monorepo-submodules/`, not deleted, with the main checkout's uncommitted diff saved in `dirty-files/`. Before the move they matched the branch's imported sources apart from the branch's own INV-03 changes. The nested submodules `javacard-api/sdks` (`282c7f51`) and `rommask/capmap-free` (`c94b09a1`) were initialised from the saved local repositories, without network. The other session's uncommitted HANDOFF edit was reapplied; its overlay change is identical to `6f3702ba`.
+- Validation in the main checkout: `./tools/build arm --profile max_crypto` `BUILD:PASS`, `ROM_NATIVE_CHECK:PASS errors=0`, no C/C++ warnings (19 converter/javac messages as before); `./tools/fixture-path --verify` `FIXTURES:PASS files=111`. Logs `artifacts/logs/main-monorepo-20261223/` (local). No hardware run.
+- Change: new `TODO_v0.4.2_finalization.md`, covering the state since `v0.4.1`, the user decisions (scope, candidate, power removal, Windows scope, redistribution of the imported API sources, performance), work items A–D and the sign-off checklist. It lists the 2026-12-22 daily review's `2F00` R-MAC/R-ENC (medium) and uploaded-library OwnerPIN (low) findings, which TODO.md does not track yet.
+- Not done: push (needs authorization); TODO entries for the daily-review findings are item A3 of the plan.
