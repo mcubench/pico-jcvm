@@ -1,4 +1,4 @@
-# Pico 2 JCVM v0.4.1 (draft, unreleased)
+# Pico 2 JCVM v0.4.1
 
 ## What changed
 
@@ -103,6 +103,13 @@
 - **PUT KEY P1=00 replaces the keyset.** As at v0.4, an ISD or SSD PUT KEY with
   P1=00 replaces the one stored keyset instead of adding a version; GPPro
   `--lock` relies on this.
+- **Internal-error counter in one long Windows run.** In the optional 6-hour
+  `all` run the device's internal-error status counter rose from 14 to 18 (last
+  status `6999`) next to three host-side PC/SC card resets. The cause is not
+  confirmed (see Compatibility and validation).
+- **Not run on the candidate.** `test-persistent-boolean-physical` and
+  `rollback-failure-physical` (it reflashes the token) were not run on the
+  candidate image; power removal is waived.
 - **The SSD/DAP feature checks leave the Mandated-DAP SSD on the card.** Flash
   the empty-card UF2 before any other run on that token.
 
@@ -114,6 +121,6 @@
 - **Windows JCAlgTest campaign.** Not required for this release (maintainer decision, 2026-12-20). The optional modes were run on the candidate on `4CDA5BC1B136E46A` and passed: delete, PQC support (19 rows) and performance (33/33), JCMathLib, symmetric performance and three cold reconnects, each with one boot, no new internal-error status and no serial fault. The full `all` run (`all_20261222_193323`, jc32 CAP, 1,936 methods, 21,567 s, client exit 0, no human intervention, one boot, no serial fault, GPPro uninstall 2.7 s and ISD-only afterwards) also completed. The checker flags two items: the device's internal-error status counter rose from 14 to 18 (last status `6999`, the VM lost the selected applet), alongside three host-side PC/SC card resets (`SCARD_W_RESET_CARD`, three reconnects) that the client recovered from by re-selecting the applet. The counter rise has not been attributed APDU by APDU (the client log shows no `6F00`/`6999`), so the link to those resets is an inference. The earlier `all` attempt of the same day was aborted because the token was not removed and is ignored.
 - **Host and hardware security tests.** Offline `--tier all`: 112 runners pass, none fail. Physical tier on `07E74C5D7A038DEC` with a worktree build of the same source (`47192cc2`, image ID `08FDAAE2…`; the Windows bundle is a separate build with image ID `69D115C7…`): 26/0 without `rollback-failure`, nested-callback suite 11/11, 64/65-frame batch 6/0, the identity guard refuses a changed image ID, and three clean-flash JCAlgTest support passes each match (declared support 259/259, 19 PQC rows, ISD only after each).
 - **Power removal.** Not tested for this candidate; waived by the maintainer on 2026-12-22 (earlier: accepted for `6efec0c0`, waived for `36aa6d5a` and `fd15bd31`).
-- **Independent review.** The v0.4.1 security review (`docs/reviews/security_v0.4.1_20261220.md`) findings F-01 to F-08 are fixed; fix status is not yet set by the reviewer. Later reviews are in `docs/reviews/`.
+- **Independent review.** The v0.4.1 security review (`docs/reviews/security_v0.4.1_20261220.md`) findings F-01 to F-08 are fixed; fix status is not yet set by the reviewer. Later reviews are in `docs/reviews/`; the follow-up review of `4d66b1a2..8deeac60` requested changes (open items are in TODO.md `SEC-V041-REVIEW`).
 
 [Full changelog](https://github.com/mcubench/pico-jcvm/compare/v0.4...v0.4.1)

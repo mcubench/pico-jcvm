@@ -52464,3 +52464,10 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Change: `TODO_v0.4.1_finalization.md` sign-off checklist: ticked candidate built, `NO_DEBUG_TRACES` and identity, offline/physical/nested/batch/support-parity tiers, Windows feature checks and GP suite, power-removal waiver, and `security-requirements check`/`check-step-metadata`/`fixture-path --verify` (all three run on HEAD: 0 errors, PASS, `FIXTURES:PASS files=111`).
 - Left open: new-feature tests (`test-persistent-boolean-physical` is not in the candidate's physical-tier log), independent review, release notes final, tag and release.
 - Result: documentation only; no status changes.
+
+## 2026-12-23 — v0.4.1 release notes finalized, remaining items moved to TODO.md
+
+- Step-Id: `20261223-1030-v041-notes-final`
+- Change: `RELEASE_NOTES_v0.4.1.md`: dropped "(draft, unreleased)"; added known limits for the Windows `all` counter rise and for the tests not run on the candidate; pointed the review line at TODO.md. `TODO.md` `SEC-V041-REVIEW`: listed the items left open at `47192cc2` (review and fix status, the counter rise, persistent-boolean and rollback-failure not run on the candidate, the waiver, the host overlay change, the retained allocation after INS 07).
+- Check: `git log 47192cc2..HEAD` over `src`, `choupi`, `sdk-ext` is empty, so the notes still describe the shipped firmware.
+- Result: documentation only; tag and release are the user's.
