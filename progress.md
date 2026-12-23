@@ -52939,3 +52939,17 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation in the main checkout: `./tools/build arm --profile max_crypto` `BUILD:PASS`, `ROM_NATIVE_CHECK:PASS errors=0`, no C/C++ warnings (19 converter/javac messages as before); `./tools/fixture-path --verify` `FIXTURES:PASS files=111`. Logs `artifacts/logs/main-monorepo-20261223/` (local). No hardware run.
 - Change: new `TODO_v0.4.2_finalization.md`, covering the state since `v0.4.1`, the user decisions (scope, candidate, power removal, Windows scope, redistribution of the imported API sources, performance), work items A–D and the sign-off checklist. It lists the 2026-12-22 daily review's `2F00` R-MAC/R-ENC (medium) and uploaded-library OwnerPIN (low) findings, which TODO.md does not track yet.
 - Not done: push (needs authorization); TODO entries for the daily-review findings are item A3 of the plan.
+
+## 2026-12-23 v0.4.2 user decisions recorded (10 min)
+
+- Step-Id: `20261223-1400-v042-decisions`
+- Task: ask the user the six decisions of `TODO_v0.4.2_finalization.md` and record the answers.
+- Model: `claude-opus-5-5`
+- Decisions (user, 2026-12-23):
+  1. Scope: all of `main`, and the `2F00` R-MAC/R-ENC finding is fixed for v0.4.2.
+  2. Candidate: a new normal `max_crypto` build after the last firmware fix.
+  3. Power removal: rerun on Windows, three cuts; no waiver.
+  4. Windows: GP suite, feature checks and JCAlgTest support mode; no `all` run.
+  5. Imported API sources: review the Oracle/OTN terms before `main` is pushed.
+  6. Performance: accept the layout-dependent symm timing and note it.
+- Change: `TODO_v0.4.2_finalization.md` decisions, work items A3/A4, Windows runs and sign-off checklist. Documentation only.

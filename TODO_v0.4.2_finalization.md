@@ -89,28 +89,27 @@ Working directory: /home/agentdev/projects/pico2-jcvm
       hierarchies (`native_owner_pin.cpp` token mapping). Recheck this
       against the INV-03 OwnerPIN re-entry before deciding.
 
-## Decisions that belong to the USER (ask via AskUserQuestion first)
-1. **What v0.4.2 contains.** Everything on `main` at the chosen commit (monorepo,
-   INV-03 native-only, the 2026-12-21 package and GP decisions), or a subset.
-   State whether the 2026-12-22 medium finding (`2F00` under R-MAC/R-ENC) must
-   be fixed for v0.4.2 or listed as a known limit.
-2. **Candidate image.** A new build from `main` at or after the last firmware
-   change, with fresh empty-card evidence.
-3. **Power removal.** AGENTS.md says to ask before reopening it when firmware
-   changes. The firmware changed broadly: API dispatch, ROM layout, OwnerPIN
-   retry paths now native. It was waived for `47192cc2`; ask again for the new
-   candidate.
-4. **Windows scope.** For v0.4.1 the GP suite and the feature checks were
-   required and `run-all.ps1` was not. API dispatch changed for every built-in
-   method, so ask whether a JCAlgTest support or `all` mode is required this
-   time.
-5. **Redistribution of the imported API sources.** `choupi/SOURCES.md` says the
-   API notes refer to Oracle OTN terms, to be reviewed before redistribution.
-   The release now ships those sources in the repository; the user decides
-   whether that is acceptable (and the release-note wording).
-6. **Performance.** Accept the layout-dependent ±8% symm timing as is, or plan
-   hot VM code in SRAM (RAM cost; bss is 358 KB).
-Work only on items that do not depend on these answers until they arrive.
+## Decisions of the USER (asked 2026-12-23)
+1. **What v0.4.2 contains.** DECIDED (user, 2026-12-23): everything on `main`
+   (monorepo, INV-03 native-only, the 2026-12-21 package and GP decisions), and
+   the 2026-12-22 medium finding (`2F00` under R-MAC/R-ENC answers `6F00`) is
+   fixed for v0.4.2, with a failing regression first.
+2. **Candidate image.** DECIDED (user, 2026-12-23): a new normal `max_crypto`
+   build from `main` after the last firmware change (after the `2F00` fix), with
+   fresh empty-card evidence.
+3. **Power removal.** DECIDED (user, 2026-12-23): rerun the real power-removal
+   test on Windows (three cuts, as for `6efec0c0`) on the candidate. The native
+   OwnerPIN retry/update paths are what it guards. No waiver.
+4. **Windows scope.** DECIDED (user, 2026-12-23): GP suite, feature checks
+   (`run-features.ps1`) and the JCAlgTest support mode. The `all` run is not
+   required.
+5. **Redistribution of the imported API sources.** DECIDED (user, 2026-12-23):
+   review the terms before `main` is pushed. An agent lists every imported file
+   with an Oracle notice and what it is (API stubs, SDK code, kits); the user
+   decides on publishing. Nothing is pushed until then.
+6. **Performance.** DECIDED (user, 2026-12-23): accept the layout-dependent
+   symm timing (111–128 s, about ±8%) and state it in the notes. SRAM placement
+   of hot VM code stays a TODO item for a later release.
 
 ## Work to do (in this order)
 
@@ -125,6 +124,8 @@ Work only on items that do not depend on these answers until they arrive.
      index; which `GPSystem` members refuse and with which exception;
    - the monorepo layout: existing clones must deinit the three old submodules
      (or reclone) before checking out v0.4.2; see `choupi/SOURCES.md`;
+   - symm timing depends on flash code layout, about ±8% between builds
+     (decision 6);
    - carried-over limits from v0.4.1 that still hold (extended APDU limits,
      DAP RSA-1024 only, FN-DSA pre-standard, PUT KEY P1=00 replaces the keyset,
      transient heap fragmentation).
@@ -134,20 +135,24 @@ Work only on items that do not depend on these answers until they arrive.
    checks that no step relies on the old submodule checkouts.
 3. **Triage the 2026-12-22 daily review findings.** Add TODO entries with IDs.
    For the `2F00` finding add a failing regression first (AGENTS.md security
-   rules), then fix only if decision 1 puts it in scope.
-4. **Evidence audit for each new behaviour.** For INV-03 (native dispatch,
+   rules), then fix it (decision 1). Recheck the uploaded-library OwnerPIN
+   finding against the INV-03 re-entry and report it.
+4. **Redistribution inventory (decision 5).** List every file under
+   `choupi/` with an Oracle or OTN notice, its origin and role, and whether the
+   build needs it. Report to the user; do not push before the user decides.
+5. **Evidence audit for each new behaviour.** For INV-03 (native dispatch,
    re-entry, refusing `GPSystem` members, placeholders) and the CAP-11 fix, list
    the rerunnable test, the token and image it ran on, and what is missing. Do
    not upgrade a status beyond the evidence. Do not set
    `applicability_reviewed: true` or any fix status.
-5. **Host tests for the candidate scope:**
+6. **Host tests for the candidate scope:**
    - `tools/test-security-unit` (unit and VPCD tiers);
    - `tools/test-inv03-regression`, `tools/test-rom-native-check-negative`,
      `tools/test-native-index`, `tools/test-gp-system-vpcd`;
    - `test-exception-field-vpcd`, `test-gppro-*-vpcd`, `test-scp03-*-vpcd`,
      `test-pqc-*`;
    - the native check in all 8 profiles.
-6. **Consistency.** Update README (release link, build-from-clone notes),
+7. **Consistency.** Update README (release link, build-from-clone notes),
    docs/supported-profile.md, RELEASE_PLAN.md, TODO.md and .agent/HANDOFF.md
    to the real state. Run `tools/security-requirements check` and `dashboard`
    after any YAML edit, `./tools/fixture-path --verify`, and
@@ -188,8 +193,9 @@ Work only on items that do not depend on these answers until they arrive.
    records provenance and checksums. Keep the firmware UF2, empty-card UF2 and
    bundle SHA-256 values. Confirm the CAPs inside are the unchanged,
    hash-pinned, user-supplied ones.
-2. Required Windows runs: the GP suite (`-Modes gp`) and `run-features.ps1`,
-   plus whatever decision 4 adds.
+2. Required Windows runs (decision 4): the GP suite (`-Modes gp`),
+   `run-features.ps1` and the JCAlgTest support mode; the `all` run is not
+   required. Also the real power-removal test, three cuts (decision 3).
 3. Open a `WIN-...` entry in .agent/EXT_REQUESTS.md with the exact package, the
    token chip ID, how to run it and the closure conditions. Do not run Windows
    campaigns yourself.
@@ -230,8 +236,10 @@ Work only on items that do not depend on these answers until they arrive.
 - Every pass or partial claim needs a rerunnable test, commit or archived log.
 
 ## Sign-off checklist (all must be true; the user or reviewer signs, not the agent)
-- [ ] Scope decided (decision 1) and notes match it.
-- [ ] Imported API sources cleared for redistribution (decision 5).
+- [x] Scope decided (decision 1, 2026-12-23).
+- [ ] Release notes match the decided scope.
+- [ ] `2F00` R-MAC/R-ENC fix with its regression, red before and green after.
+- [ ] Imported API sources cleared for redistribution by the user (decision 5).
 - [ ] Fresh-clone build and `fixture-path --verify` pass on the release commit.
 - [ ] One exact candidate built, warning-free, `ROM_NATIVE_CHECK` errors=0,
       normal `max_crypto`, hash recorded.
@@ -240,8 +248,10 @@ Work only on items that do not depend on these answers until they arrive.
       three support-parity passes all pass on the candidate.
 - [ ] INV-03 physical checks and OwnerPIN/PERSIST durability pass on the
       candidate image, with per-token evidence.
-- [ ] GP suite and feature checks pass on Linux and Windows on the candidate.
-- [ ] Power removal result or an explicit user waiver for this candidate.
+- [ ] GP suite and feature checks pass on Linux and Windows, and the Windows
+      JCAlgTest support mode passes, on the candidate.
+- [ ] Real power removal (three cuts, Windows) passes on the candidate
+      (decision 3: no waiver).
 - [ ] 2026-12-22 daily review findings fixed or listed as known limits.
 - [ ] Independent review recorded for the CAP-11 fix, the INV-03 judgments and
       the carried-over security items; statuses set by the reviewer or user only.
