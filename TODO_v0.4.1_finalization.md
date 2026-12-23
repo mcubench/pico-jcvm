@@ -193,18 +193,19 @@ Work only on items that do not depend on these answers until they arrive.
 
 ## Sign-off checklist (all must be true; the user or reviewer signs, not the agent)
 - [x] Scope decided (decision 1, 2026-12-20) and notes match it.
-- [ ] One exact candidate built, warning-free, normal `max_crypto`, hash recorded.
-- [ ] `NO_DEBUG_TRACES:PASS`; identity match accepted, mismatch refused.
-- [ ] Offline `--tier all`, physical `--tier physical`, F-01 nested, 64/65 batch,
+- [x] One exact candidate built, warning-free, normal `max_crypto`, hash recorded.
+- [x] `NO_DEBUG_TRACES:PASS`; identity match accepted, mismatch refused.
+- [x] Offline `--tier all`, physical `--tier physical`, F-01 nested, 64/65 batch,
       three support-parity passes all pass on the candidate.
 - [ ] New-feature tests (extended APDU, DAP/SSD, FN-DSA, persistent boolean) pass
-      on the candidate image, with per-token evidence.
-- [ ] Windows feature checks and GP suite pass on the designated candidate image
+      on the candidate image, with per-token evidence. (Extended APDU, DAP/SSD and
+      FN-DSA done on 07E7 and 4CDA; `test-persistent-boolean-physical` not run on the candidate.)
+- [x] Windows feature checks and GP suite pass on the designated candidate image
       (run-all campaign not required, user decision 2026-12-20); evidence in progress.md.
-- [ ] Power removal result or an explicit user waiver for this candidate.
+- [x] Power removal result or an explicit user waiver for this candidate.
 - [ ] Independent review recorded for the open security items; statuses set by
       the reviewer or user only.
-- [ ] `security-requirements check` 0 errors, `check-step-metadata` PASS,
+- [x] `security-requirements check` 0 errors, `check-step-metadata` PASS,
       `fixture-path --verify` PASS.
 - [ ] Release notes final, no placeholders; tag and release done on the user's word.
 

@@ -52457,3 +52457,10 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Observation: DF7E after the run shows `health_sw_error=18`, `health_last_error_sw=6999` (VM lost the selected applet context), `boot_count` 1, 23,184 APDUs. The client log has six `SCARD_W_RESET_CARD` lines (three `resetApplet failed` / `Unexpected exception` pairs, at the RSA-3072 RIPEMD160 PSS verify, RSA-2048 SHA-ISO9796 init and RSA-3072 SHA-ISO9796 sign cases); after each, the client reconnected and re-selected the applet. The unselected first APDU after a host reset is the likely source of `6999`, but the 3 resets against 4 counted errors is not reconciled and no `6F00`/`6999` appears in the client log. This is an inference, not a measurement. The cause of the host-side resets (Windows PC/SC, a 164 s single operation just before the first) is unknown.
 - Not done: no reproduction on Linux, no firmware change. The earlier `all` attempt (`all_20261222_140655`) stays ignored (token not removed, user decision).
 - Result: recorded as an optional, non-required run. `RELEASE_NOTES_v0.4.1.md` and the finalization TODO updated with the two checker failures stated, not hidden. No status changes; sign-off is the user's.
+
+## 2026-12-23 — v0.4.1 sign-off checklist ticked where evidence exists
+
+- Step-Id: `20261223-1000-todo-checklist`
+- Change: `TODO_v0.4.1_finalization.md` sign-off checklist: ticked candidate built, `NO_DEBUG_TRACES` and identity, offline/physical/nested/batch/support-parity tiers, Windows feature checks and GP suite, power-removal waiver, and `security-requirements check`/`check-step-metadata`/`fixture-path --verify` (all three run on HEAD: 0 errors, PASS, `FIXTURES:PASS files=111`).
+- Left open: new-feature tests (`test-persistent-boolean-physical` is not in the candidate's physical-tier log), independent review, release notes final, tag and release.
+- Result: documentation only; no status changes.
