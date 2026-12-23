@@ -52964,3 +52964,12 @@ Validation note for this step: the byte-identical upstream CSV retains original 
 - Validation: `tools/test-gp-v041-review-vpcd` 30/0 (the four new cases pass); `scp03-extended-vpcd` 6/0, `gppro-scp03-vpcd` PASS (VPCD over pcscd), `gp-state-matrix-vpcd` 22 cases PASS, security unit tier 52/0. ARM `max_crypto` normal build warning-free, `ROM_NATIVE_CHECK:PASS errors=0`. F42D (`F42DD9D07D6D2B07`, reader suffix `02 00`): `tools/cycle choupi` `CYCLE:PASS` mode=normal sha256 `d33a47d8…24ee`, `TEST:PASS choupi_runtime`; empty-card UF2 `00130be6…e807` flashed, `test-gppro-physical` 69/0, health errors=0; reflashed to the empty card (ISD only). Logs `artifacts/logs/dr-m1-2f00-20261223/` (local).
 - Not done: the 1,021-byte list was not built on hardware (51 installs); no independent review (fix status is the reviewer's). DR-20261222-L1 (uploaded-library OwnerPIN) recorded in TODO, not started.
 - HANDOFF: the main checkout's uncommitted edit had removed `- none` from Active PC/SC runs, which makes every PC/SC runner refuse; the section is `- none` again after this run.
+
+## 2026-12-23 Oracle notice inventory for v0.4.2 decision 5 (25 min)
+
+- Step-Id: `20261223-1530-oracle-notice-inventory`
+- Task: v0.4.2 decision 5 (user, 2026-12-23): list the imported files with Oracle/OTN notices before `main` is pushed.
+- Model: `claude-opus-5-5` (read-only subagent wrote the report; checked by the main session)
+- Change: new `docs/reviews/oracle_notice_inventory_20261223.md`. Facts only, no legal conclusion; four options for the user. Correction applied after checking: 87 (not 90) javacard-api files carry the "Copyright (C) 2020, Oracle and/or its affiliates" header (`git ls-files … | xargs grep -l`; per-directory 1+12+2+61+11), so groups A+B are about 106 files.
+- Key facts: at `v0.4.1` the three components were gitlinks only, so the 87 Oracle-header API files, 19 SDK-derived API files without headers, the API README/LICENSE/build.xml and the imported API history are new in this tree. Already in `v0.4.1`: `tools/java-support/OwnerPINx*.java` (3 Oracle headers) and Sun kit `apduio.jar`/`jctasks.jar` (two copies each) under `tests/fixtures/external/`. rommask and os carry ANSSI MIT headers only.
+- Result: awaiting the user's redistribution decision; nothing pushed.
