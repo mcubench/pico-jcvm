@@ -137,6 +137,10 @@ Working directory: /home/agentdev/projects/pico2-jcvm
 8. **Linux candidate tests.** Done on `d39da9d8` (2026-12-23), all passing
    after the reruns; see progress.md `20261223-2030-v042-linux-candidate`.
    Windows runs are requested in EXT_REQUESTS `WIN-V042-CAND-20261223`.
+9. **Windows candidate runs.** GP suite, feature checks and JCAlgTest support
+   mode passed on `4CDA5BC1B136E46A` (2026-12-23, progress.md
+   `20261223-2040-v042-windows-results`). Power removal (decision 3) not yet
+   run.
 
 ## Work to do (in this order)
 

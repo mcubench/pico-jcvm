@@ -53201,3 +53201,28 @@ Validation note for this step: the byte-identical upstream CSV retains original 
   - Long runs: three support passes (about 2 h), required by finalization B4 because API dispatch changed. No performance campaign was run.
 - Result: All Linux candidate checks pass on `d39da9d8`. The Windows runs are pending (WIN-V042-CAND-20261223).
 - Artifacts/logs (local): `artifacts/logs/v042-candidate-d39da9d8/` (`f42d/`, `f42d-rerun/`, `features-f42d/`, `support-07e7/`, `security-tier-all.log`, `build-arm.log`, `no-debug-traces.log`, `package-*.log`).
+
+## 2026-12-23 v0.4.2 Windows candidate results on d39da9d8
+
+- Step-Id: `20261223-2040-v042-windows-results`
+- Task: EXT_REQUESTS `WIN-V042-CAND-20261223`; `TODO_v0.4.2_finalization.md` decisions 3 and 4
+- When: '2026-12-23 20:37' - '2026-12-23 20:45'
+- Model: `Claude Opus 5.5`
+- Change: Records only. Read the user's Windows results and filled the Windows values in `RELEASE_NOTES_v0.4.2.md`. The internal-error placeholder now says the 14→18 rise did not recur in these runs and that its diagnosis is deferred. Recorded the result in EXT_REQUESTS and finalization item 9.
+- Validation (read from `build/external-test/pico-jcvm-max_crypto-arm-pico2-d39da9d8_20261223/results/`, the user's run; chip `4CDA5BC1B136E46A`, reader `Pico2 JCVM CCID 0`, COM11, Windows 11 Education 10.0.26300; every run `firmware_sha256=6ad41e4b…25e7`, the candidate empty card):
+  - `campaign_20261223_182538`:
+    - `delete` exit 0: 273 symmetric measurements with no error rows, uninstall 3.86 s, then ISD only (Java 8u202);
+    - reconnect exit 0: 3 cold reconnects, 238.2, 235.6 and 215.5 ms from PnP arrival to ISD SELECT 9000.
+  - `features_20261223_184731` (`-Modes gp`): `FEATURE:SUMMARY mode=gp pass=69 fail=0`, health before and after boot=1 errors=14.
+  - `features_20261223_191906`: ext-apdu 7/0, fndsa 3/0 with vectors `APDU:SUMMARY pass=471 fail=0`, ssd-dap 30/0.
+  - `pqc_20261223_192249` (support mode, jc32 CAP `5f19662d…8f8f`): the PQCKeyFactory (12), KEM ML-KEM (3) and Signature ML-DSA (4) rows are all `yes`; no error rows; 14 min.
+  - `pqcperf_20261223_194001`: 33 measurements, no error rows.
+  - `jcmathlib_20261223_194230`: the BnShiftRight response matches `684886E0…4EED 9000` (PASS).
+  - `symmetric_20261223_194907`: 273 measurements, no error rows, 15 min.
+  - Health record in every run: `health_boot_count=1`, `chip_reset=0x00010000`, `health_sw_error=14` before and after; 14 is the boot-time baseline, so no new internal error appeared.
+  - Serial capture: no error files, and no `FAULT` or `TEST:FAIL` lines.
+- Result: Windows items 1–3 of WIN-V042-CAND-20261223 pass. Item 4, real power removal with three cuts, was not in the returned results and is still required (user decision 3, no waiver). The remaining release-note placeholders are:
+  - the power-removal result;
+  - the 7 other profiles for `ROM_NATIVE_CHECK`;
+  - the independent review line.
+- Artifacts/logs (local, git-ignored): the eight result zips in `build/external-test/pico-jcvm-max_crypto-arm-pico2-d39da9d8_20261223/results/`.

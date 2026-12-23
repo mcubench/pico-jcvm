@@ -94,8 +94,10 @@ directly.
   relies on this.
 - **The SSD/DAP feature checks leave the Mandated-DAP SSD on the card.** Flash
   the empty-card UF2 before any other run on that token.
-- `<TBD: limits found on the candidate, for example the internal-error counter
-  rise seen in the v0.4.1 Windows all run if it recurs or is explained>`
+- **Internal-error counter.** The rise from 14 to 18 (`6999`) seen in the
+  v0.4.1 Windows `all` run is unexplained. It did not recur in the candidate's
+  Windows runs (the counter stayed at its boot value of 14 throughout), but
+  the 5–8 h `all` run was not repeated. Diagnosis is deferred after v0.4.2.
 
 ## Compatibility and validation
 
@@ -111,13 +113,22 @@ directly.
   `ROM_NATIVE_CHECK` errors=0 on the candidate `max_crypto` build; the other
   7 profiles: `<TBD>`.
 - **GlobalPlatform suite.** 69/69 on Linux (`F42DD9D07D6D2B07`) and
-  `<TBD>`/69 on Windows (`<TBD chip ID>`) on the candidate's empty-card image.
+  69/69 on Windows (`4CDA5BC1B136E46A`, Windows 11 build 26300) on the
+  candidate's empty-card image; boot count 1 and no new internal errors.
 - **Feature checks.** Extended card-manager APDUs 7/7, SSD/DAP 30/30 and
   FN-DSA 471/471 on Linux (`F42DD9D07D6D2B07`, with the bundle's own feature
-  classes); Windows: `<TBD>`.
-- **Windows JCAlgTest.** Support mode on the candidate: `<TBD>` (required for
-  this release, maintainer decision 2026-12-23, because every API method's
-  dispatch changed). The 6-hour `all` run is not required.
+  classes) and on Windows (`4CDA5BC1B136E46A`).
+- **Windows JCAlgTest** on `4CDA5BC1B136E46A`, jc32 CAP, each mode from a
+  fresh empty-card flash, boot count 1 and internal-error count unchanged in
+  every run:
+  - support mode (`pqc`): all 19 PQC rows `yes`, no error rows (required for
+    this release, maintainer decision 2026-12-23, because every API method's
+    dispatch changed);
+  - `pqcperf` 33 measurements; `symmetric` 273 measurements and `delete` (273
+    measurements, then uninstall in 3.9 s, ISD only), with no error rows;
+  - `jcmathlib` PASS; three cold reconnects 216–238 ms from USB arrival to
+    ISD SELECT.
+  The 5–8 h `all` run was not required and was not run.
 - **INV-03 checks on hardware.** JCSystem transaction probe (including the
   OwnerPIN subclass case), exception fields, RMI arrays, static offsets,
   Descriptor class references, PQC vectors and symmetric crypto: all pass on
